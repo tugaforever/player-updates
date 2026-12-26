@@ -1,9 +1,9 @@
 {
- "n": 202612260338,
+ "n": 202612260417,
  "minimo": 1,
  "ficheiros": {
   "atualiza.js": "c671fa5eaa6dba906bd9bc2cf3a830e397cced0a0da1f4daef09d0130e33bfbb",
-  "capas.js": "3aa0163621e1e627bb09c766d82a1df9a4ba94d0bd15901e93c253e6214a69d1",
+  "capas.js": "a398049bb6dca2ec8b596474e4dc48d8c0a091e55ed77238e77041dc03352f4f",
   "discord.js": "12aa518078fda572cf25ce170afc633b4a7723f8ac0a304045fadf65414433eb",
   "main.js": "9a0c3801b3b9ec8ec5441a0820b24ab11e10969d8239873b8cdec25c3f0b091b",
   "pasta.js": "083dcb829467f22c0606c0af492f3c5f7bd4be5f0a9487bd68d8db423d58a64a",
