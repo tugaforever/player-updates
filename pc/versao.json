@@ -1,0 +1,23 @@
+{
+ "n": 202612260338,
+ "minimo": 1,
+ "ficheiros": {
+  "atualiza.js": "c671fa5eaa6dba906bd9bc2cf3a830e397cced0a0da1f4daef09d0130e33bfbb",
+  "capas.js": "3aa0163621e1e627bb09c766d82a1df9a4ba94d0bd15901e93c253e6214a69d1",
+  "discord.js": "12aa518078fda572cf25ce170afc633b4a7723f8ac0a304045fadf65414433eb",
+  "main.js": "9a0c3801b3b9ec8ec5441a0820b24ab11e10969d8239873b8cdec25c3f0b091b",
+  "pasta.js": "083dcb829467f22c0606c0af492f3c5f7bd4be5f0a9487bd68d8db423d58a64a",
+  "pc/anterior-claro.png": "5303eb570c9e971164ad64f7db996eb126f52ce0e3c10b610a157bbbaf62599f",
+  "pc/anterior-escuro.png": "c7242678b05d7f44575697fc64d053492b2fe934ad943e56461a11d2af5efd83",
+  "pc/icone.png": "7cce4f2680ccea3aed69db05ddbaf3e1ca807d30507cd90745b8dc74af2d7ab4",
+  "pc/motor.js": "b3193cf4be263ad2fd9e90cd384750c7a2e5562533d6268d9e8ac3ccf461779e",
+  "pc/pausa-claro.png": "8fd35d255184b99277d4f8b2bde0083c2971dae48abc7be68f8d346d00d6dab8",
+  "pc/pausa-escuro.png": "5ae1a0982265f92de4975ad7883496360c2aad925430fb10d83d833e6a5f0d66",
+  "pc/pc.css": "fca10b93b4fe22c4c88ae3a3619f4aabdf71f2214b759b246f26d6201da5cf00",
+  "pc/seguinte-claro.png": "15fddbe0a0fb5a24b46b424c919d997df095940460ef5469ee061bd63bf20c6d",
+  "pc/seguinte-escuro.png": "0088dcfb4c17b82cb70d9b4938bcd5263122aeb97bc7678f4aba0c92ee2442a4",
+  "pc/toca-claro.png": "4ef619b25d543c1291e5831340decd6802304e1bf1fded60968e96ab8e691b3e",
+  "pc/toca-escuro.png": "3dd444459c2a8a4e839d8f97adb891beb050f780ff6c34753528c065810eeea8",
+  "preload.js": "21ec106694f233c53519068b4639d72f2034f0900e92c05f7b1496ebb03724c5"
+ }
+}
