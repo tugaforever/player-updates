@@ -1,7 +1,7 @@
 // App para Windows: a mesma interface do iPhone, com as pastas, o som e os botões do PC.
 const { app, BrowserWindow, protocol, ipcMain, dialog, nativeTheme, nativeImage, net, shell, powerSaveBlocker, screen, Menu, session, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path');
-const { Pasta } = require('./pasta'), { Atualiza, Nucleo } = require('./atualiza'), { Discord } = require('./discord'), { Capas } = require('./capas');
+const { Pasta } = require('./pasta'), { Atualiza, Nucleo } = require('./atualiza'), { Discord } = require('./discord'), { Capas } = require('./capas'), { Sinc } = require('./sinc');
 const ID = 'pt.tuga.leitor', WIN = process.platform === 'win32';
 const ARR = global.ARRANQUE;
 app.setAppUserModelId(ID);
@@ -14,7 +14,7 @@ const def = { f: path.join(app.getPath('userData'), 'definicoes.json'), o: null,
   ler(k, v) { if (!this.o) { try { this.o = JSON.parse(fs.readFileSync(this.f, 'utf8')); } catch { this.o = {}; } } return this.o[k] ?? v; },
   guardar(x) { this.ler(''); Object.assign(this.o, x); try { fs.mkdirSync(path.dirname(this.f), { recursive: true }); escreve(this.f, JSON.stringify(this.o)); } catch {} } };
 const pasta = new Pasta(def), copia = () => path.join(app.getPath('userData'), 'biblioteca.json'), base = path.join(ARR.recursos, 'web');
-let win, atu, nuc, dc, acordado = null, toca = false;
+let win, atu, nuc, dc, sinc, acordado = null, toca = false;
 
 const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', lrc: 'text/plain; charset=utf-8', woff2: 'font/woff2', jpg: 'image/jpeg', png: 'image/png', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/ogg', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime' };
 const tipo = f => TIPOS[path.extname(f).slice(1).toLowerCase()] || 'application/octet-stream', nada = () => new Response('', { status: 404 });
@@ -64,6 +64,8 @@ const COMANDOS = {
     return r.canceled ? -1 : pasta.juntar(r.filePaths);
   },
   ultimos: () => pasta.ultimos || [],
+  sincestado: () => sinc.estado, async sincprocura() { return (await sinc.procura()).map(({ id, nome, pk }) => ({ id, nome, pronto: !!pk })); }, sincpar: o => sinc.emparelha(String(o.id || ''), String(o.codigo || '')),
+  sincabre: o => { sinc.forca = !!o.ja; return sinc.abre(); }, sincpede: o => sinc.pede(o.corpo), sincfecha: () => { sinc.fecha(); return true; }, sincfeito: () => sinc.feito(), sincesquece: () => sinc.esquece(),
   mostrar: o => { const f = pasta.permitido(String(o.n)); if (f) shell.showItemInFolder(f); return !!f; },
   versao: () => { const e = atu.estado; return { ...e, n: Math.max(e.n, ARR.emUso), pronta: e.pronta || ARR.v('pronta') }; },
   procurar: procura, abriu: () => { atu.abriuBem(); ARR.aceitar(); return true; },
@@ -116,6 +118,7 @@ app.whenReady().then(() => {
   if (WIN && app.isPackaged) try { const a = path.join(app.getPath('appData'), 'Microsoft/Windows/Start Menu/Programs/Player.lnk'); shell.writeShortcutLink(a, fs.existsSync(a) ? 'update' : 'create', { target: process.execPath, icon: process.execPath, iconIndex: 0, appUserModelId: ID, description: 'Player' }); } catch {}
   const cofre = { fecha: t => safeStorage.isEncryptionAvailable() ? 'c:' + safeStorage.encryptString(t).toString('base64') : 't:' + t, abre: t => t.startsWith('c:') ? safeStorage.decryptString(Buffer.from(t.slice(2), 'base64')) : t.slice(2) };
   const encolher = b => { const i = nativeImage.createFromBuffer(b); return i.isEmpty() ? b : i.resize({ width: 512, height: 512, quality: 'best' }).toJPEG(86); };
+  const t = !app.isPackaged && process.env.PLAYER_TELEFONE; sinc = new Sinc({ def, cofre, ...(t ? { redes: [t.split(':')[0]], porta: +t.split(':')[1] } : {}) });
   const capas = new Capas({ def, cofre, encolher, base: !app.isPackaged && process.env.PLAYER_DISCORD, buscar: (u, o = {}) => net.fetch(u, { ...o, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(25000) }), avisar: id => { if (id) { dc.ja(); diz({ e: 'faltacapa' }); } else dc.diz(); } });
   dc = new Discord(def, d => diz({ e: 'discord', d }), capas); dc.liga();
   janela(); setTimeout(() => procura(false), 4000);
