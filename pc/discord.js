@@ -40,7 +40,7 @@ class Discord {
   atividade() {
     const x = this.x; if (this.modo === 'app') return { type: 2, details: x.p ? 'Listening to music' : 'Browsing the library' };
     if (x.nada || !x.ti) return { type: 2, details: 'Browsing the library' };
-    const u = x.c ? this.capas.url(x.c) : '', img = u ? { assets: { large_image: u, large_text: txt(x.al) || txt(x.ti) } } : {};
+    const u = x.c ? this.capas.url(x.c) : '', img = u ? { assets: { large_image: u, large_text: txt(x.ql) || txt(x.al) || txt(x.ti) } } : {};
     if (!x.p) return { type: 2, status_display_type: 2, details: txt(x.ti), state: txt('Paused · ' + (x.ar || '')), ...img };
     const i = Math.round(x.q - x.t * 1000);
     return { type: 2, status_display_type: 2, details: txt(x.ti), state: txt(x.ar), ...img, timestamps: { start: i, ...(x.d > 0 ? { end: Math.round(i + x.d * 1000) } : {}) } };

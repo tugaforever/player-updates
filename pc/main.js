@@ -75,7 +75,7 @@ const COMANDOS = {
   cor: o => { cores(o); return true; },
   discord: () => dc.estado, discordpoe: o => dc.poe(o),
   discordsite: () => { shell.openExternal('https://discord.com/developers/applications'); return true; },
-  agora: o => { dc.agora({ nada: !!o.nada, ti: String(o.ti || ''), ar: String(o.ar || ''), al: String(o.al || ''), c: String(o.c || '').slice(0, 60), cs: String(o.cs || '').slice(0, 60), t: +o.t || 0, d: +o.d || 0, p: !!o.p }); },
+  agora: o => { dc.agora({ nada: !!o.nada, ti: String(o.ti || ''), ar: String(o.ar || ''), al: String(o.al || ''), ql: String(o.ql || ''), c: String(o.c || '').slice(0, 60), cs: String(o.cs || '').slice(0, 60), t: +o.t || 0, d: +o.d || 0, p: !!o.p }); },
   faltacapa: o => dc.falta(String(o.c || '')), capa: o => { dc.capas.junta(String(o.id || '').slice(0, 60), o.b); return true; },
   async discordcanal(o) { const r = await dc.capas.poe(o.u); dc.ultimo = ''; dc.manda(); return { ...dc.estado, res: r }; },
   tocando: o => { if (toca === !!o.sim) return; toca = !!o.sim; tarefas(); if (toca && acordado === null) acordado = powerSaveBlocker.start('prevent-app-suspension'); else if (!toca && acordado !== null) { powerSaveBlocker.stop(acordado); acordado = null; } },
