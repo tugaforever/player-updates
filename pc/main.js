@@ -75,7 +75,7 @@ const COMANDOS = {
   cor: o => { cores(o); return true; },
   discord: () => dc.estado, discordpoe: o => dc.poe(o),
   discordsite: () => { shell.openExternal('https://discord.com/developers/applications'); return true; },
-  agora: o => { dc.agora({ nada: !!o.nada, ti: String(o.ti || ''), ar: String(o.ar || ''), al: String(o.al || ''), c: String(o.c || '').slice(0, 60), t: +o.t || 0, d: +o.d || 0, p: !!o.p }); },
+  agora: o => { dc.agora({ nada: !!o.nada, ti: String(o.ti || ''), ar: String(o.ar || ''), al: String(o.al || ''), c: String(o.c || '').slice(0, 60), cs: String(o.cs || '').slice(0, 60), t: +o.t || 0, d: +o.d || 0, p: !!o.p }); },
   faltacapa: o => dc.falta(String(o.c || '')), capa: o => { dc.capas.junta(String(o.id || '').slice(0, 60), o.b); return true; },
   async discordcanal(o) { const r = await dc.capas.poe(o.u); dc.ultimo = ''; dc.manda(); return { ...dc.estado, res: r }; },
   tocando: o => { if (toca === !!o.sim) return; toca = !!o.sim; tarefas(); if (toca && acordado === null) acordado = powerSaveBlocker.start('prevent-app-suspension'); else if (!toca && acordado !== null) { powerSaveBlocker.stop(acordado); acordado = null; } },
@@ -116,7 +116,7 @@ app.whenReady().then(() => {
   if (WIN && app.isPackaged) try { const a = path.join(app.getPath('appData'), 'Microsoft/Windows/Start Menu/Programs/Player.lnk'); shell.writeShortcutLink(a, fs.existsSync(a) ? 'update' : 'create', { target: process.execPath, icon: process.execPath, iconIndex: 0, appUserModelId: ID, description: 'Player' }); } catch {}
   const cofre = { fecha: t => safeStorage.isEncryptionAvailable() ? 'c:' + safeStorage.encryptString(t).toString('base64') : 't:' + t, abre: t => t.startsWith('c:') ? safeStorage.decryptString(Buffer.from(t.slice(2), 'base64')) : t.slice(2) };
   const encolher = b => { const i = nativeImage.createFromBuffer(b); return i.isEmpty() ? b : i.resize({ width: 512, height: 512, quality: 'best' }).toJPEG(86); };
-  const capas = new Capas({ def, cofre, encolher, base: !app.isPackaged && process.env.PLAYER_DISCORD, buscar: (u, o = {}) => net.fetch(u, { ...o, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(25000) }), avisar: id => { if (id) { dc.manda(); diz({ e: 'faltacapa' }); } else dc.diz(); } });
+  const capas = new Capas({ def, cofre, encolher, base: !app.isPackaged && process.env.PLAYER_DISCORD, buscar: (u, o = {}) => net.fetch(u, { ...o, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(25000) }), avisar: id => { if (id) { dc.ja(); diz({ e: 'faltacapa' }); } else dc.diz(); } });
   dc = new Discord(def, d => diz({ e: 'discord', d }), capas); dc.liga();
   janela(); setTimeout(() => procura(false), 4000);
 });

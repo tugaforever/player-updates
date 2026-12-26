@@ -5,7 +5,7 @@ const ID = /^\d{17,20}$/, tubo = n => process.platform === 'win32' ? `\\\\?\\pip
 const txt = s => { s = String(s || '').trim(); if (!s) return undefined; const c = [...s]; return c.length > 127 ? c.slice(0, 126).join('') + '…' : s.length < 2 ? s + '\u200b' : s; };
 
 class Discord {
-  constructor(def, avisar, capas) { Object.assign(this, { def, avisar, capas, s: null, pronto: false, x: { nada: true }, ultimo: '', quando: 0, n: 0, mau: false }); }
+  constructor(def, avisar, capas) { Object.assign(this, { def, avisar, capas, s: null, pronto: false, x: { nada: true }, ultimo: '', envios: [], n: 0, mau: false }); }
   get modo() { return this.def.ler('discord-modo', 'song'); }
   get id() { return this.def.ler('discord-id', ''); }
   get estado() { return { modo: this.modo, id: this.id, capa: this.capas.estado, r: this.modo === 'off' ? 'off' : !this.id ? 'semid' : this.mau ? 'mau' : this.pronto ? 'ligado' : 'procura' }; }
@@ -31,12 +31,12 @@ class Discord {
   recebe(op, o) {
     if (op === 3) return this.escreve(4, o);
     if (op === 2) { if (o.code === 4000) this.mau = true; return this.s?.destroy(); }
-    if (o.evt === 'READY') { this.pronto = true; this.ultimo = ''; this.quando = 0; this.diz(); this.manda(); }
+    if (o.evt === 'READY') { this.pronto = true; this.ultimo = ''; this.envios = []; this.diz(); this.manda(); }
   }
   // A página pergunta que capa falta: só a da música a tocar, e só se for para mostrar.
   falta(c) { return this.modo === 'song' && !!this.id && !this.mau && this.capas.falta(c); }
   // x: { ti, ar, al, t, d, p } ou { nada: true }
-  agora(x) { this.x = { ...x, q: Date.now() }; this.manda(); }
+  agora(x) { this.capas.aTocar(x.c || '', x.cs || ''); this.x = { ...x, q: Date.now() }; this.manda(); }
   atividade() {
     const x = this.x; if (this.modo === 'app') return { type: 2, details: x.p ? 'Listening to music' : 'Browsing the library' };
     if (x.nada || !x.ti) return { type: 2, details: 'Browsing the library' };
@@ -45,11 +45,14 @@ class Discord {
     const i = Math.round(x.q - x.t * 1000);
     return { type: 2, status_display_type: 2, details: txt(x.ti), state: txt(x.ar), ...img, timestamps: { start: i, ...(x.d > 0 ? { end: Math.round(i + x.d * 1000) } : {}) } };
   }
-  // O Discord aceita poucas mudanças seguidas: manda-se a última, no máximo de 4 em 4 segundos.
+  // O Discord aceita 5 mudanças em 20 segundos. As duas primeiras vão quase logo (a música e a capa); se houver muitas seguidas, espaça-se.
+  espera() { const t = Date.now(), E = this.envios = this.envios.filter(x => t - x < 20500), n = E.length; if (!n) return 0; if (n >= 5) return E[0] + 20500 - t; return E[n - 1] + [0, 400, 2500, 5000, 5000][n] - t; }
+  // A capa acabou de ficar pronta: não espera pelo resto.
+  ja() { clearTimeout(this.tm); this.tm = null; this.manda(); }
   manda() {
-    if (!this.pronto || this.tm) return; const f = this.quando + 4000 - Date.now(); if (f > 0) { this.tm = setTimeout(() => { this.tm = null; this.manda(); }, f); return; }
+    if (!this.pronto || this.tm) return; const x = this.x, falta = this.modo === 'song' && x.c && !this.capas.url(x.c) && this.capas.falta(x.c, true) ? 1100 - (Date.now() - x.q) : 0, f = Math.max(falta, this.espera()); if (f > 0) { this.tm = setTimeout(() => { this.tm = null; this.manda(); }, f); return; }
     const a = this.atividade(), k = JSON.stringify({ ...a, timestamps: a.timestamps && Math.round(a.timestamps.start / 3000) }); if (k === this.ultimo) return;
-    this.ultimo = k; this.quando = Date.now(); this.escreve(1, { cmd: 'SET_ACTIVITY', args: { pid: process.pid, activity: a }, nonce: String(++this.n) });
+    this.ultimo = k; this.envios.push(Date.now()); this.escreve(1, { cmd: 'SET_ACTIVITY', args: { pid: process.pid, activity: a }, nonce: String(++this.n) });
   }
 }
 module.exports = { Discord };

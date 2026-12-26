@@ -10,7 +10,7 @@
   // Sobe ou desce o som sem saltos (curva de potência constante).
   const fade = (a, ate, seg, fim) => { clearInterval(a._t); const de = a._f, t0 = performance.now(); a._t = setInterval(() => { const x = Math.min(1, (performance.now() - t0) / 1000 / seg); a._f = ate > de ? de + (ate - de) * Math.sin(x * Math.PI / 2) : ate + (de - ate) * Math.cos(x * Math.PI / 2); poe(a); if (x === 1) { clearInterval(a._t); fim && fim(); } }, 30); };
   // Para o Discord: só quando muda a música, se pausa ou se salta no tempo.
-  let agS = '', agI = 0; const agora = p => { const x = A && I[ix], t = A?.currentTime || 0, i = Date.now() - t * 1000, k = x ? x.id + p + x.ti + x.c + (A.duration > 0) : ''; if (k === agS && (!p || Math.abs(i - agI) < 1500)) return; agS = k; agI = i; P.pede('agora', x ? { ti: x.ti, ar: x.ar, al: x.al, c: x.c, t, d: A.duration || 0, p } : { nada: true }); };
+  let agS = '', agI = 0; const agora = p => { const x = A && I[ix], t = A?.currentTime || 0, i = Date.now() - t * 1000, k = x ? x.id + p + x.ti + x.c + (I[ix + 1]?.c || '') + (A.duration > 0) : ''; if (k === agS && (!p || Math.abs(i - agI) < 1500)) return; agS = k; agI = i; P.pede('agora', x ? { ti: x.ti, ar: x.ar, al: x.al, c: x.c, cs: I[ix + 1]?.c || '', t, d: A.duration || 0, p } : { nada: true }); };
   const est = (e = 'estado', f = 0) => { const p = !!A && !A.paused; P.pede('tocando', { sim: p }); agora(p); LN({ e, v: V, i: ix, id: I[ix]?.id || '', t: A?.currentTime || 0, d: A && isFinite(A.duration) ? A.duration : 0, p, f }); };
   const esquece = () => { if (S) { larga(S.a); S = null; } }, cala = () => { for (const a of [...sai]) larga(a); };
   const liga = a => { a.onended = () => { if (a === A) acabou(); }; };
@@ -61,7 +61,7 @@
     // Ao trocar de versão a página recomeça: a música continua onde estava.
     estado() { let g = null; try { g = JSON.parse(localStorage.getItem('pc-antes')); localStorage.removeItem('pc-antes'); } catch (e) {} if (g && g.I && Date.now() - g.q < 30000) { I = g.I; V = 0; abrir(g.ix, g.p, g.t); return { id: I[g.ix].id, ids: I.map(x => x.id), i: g.ix, t: g.t, d: g.d, p: g.p, v: 0 }; } return null; },
     async atualizar() { if (A && I[ix]) localStorage.setItem('pc-antes', JSON.stringify({ I, ix, t: A.currentTime, d: A.duration || 0, p: !A.paused, q: Date.now() })); return P.pede('atualizar', {}); },
-    sistema: () => ({ luz: true, pc: true, discord: true, capas: true }), batida: d => batida(d.n), async faltam(d) { const c = I[ix]?.c; return c && d.ids.includes(c) && await P.pede('faltacapa', { c }) ? [c] : []; }, medir: () => null, apagar: () => true,
+    sistema: () => ({ luz: true, pc: true, discord: true, capas: true }), batida: d => batida(d.n), async faltam(d) { const x = I[ix], r = []; if (!x) return r; agora(!!A && !A.paused || quer); for (const c of new Set([x.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltacapa', { c })) r.push(c); return r; }, medir: () => null, apagar: () => true,
   };
   for (const c of ['bloqueio', 'todas', 'barra', 'vibra', 'toques', 'atalhos', 'inclina', 'cheio', 'registo']) M[c] = () => true;
   window.webkit = { messageHandlers: { leitor: { postMessage: async d => M[d.c] ? M[d.c](d) : P.pede(d.c, d) } } };
