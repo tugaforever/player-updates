@@ -62,4 +62,28 @@ class Pasta {
     return falta.length ? { falta: falta.map(url), L: sai } : { falta: [], L: sai };
   }
 }
-module.exports = { Pasta, AUD, LET, VID, url };
+
+// Músicas que chegam do iPhone. Escreve-se só na pasta própria, aos pedaços, e o nome verdadeiro só aparece com o ficheiro completo. Nunca substitui nada.
+const RESERVADO = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
+class Chegada {
+  constructor(casa) { this.casa = casa; }
+  nome(n) {
+    n = String(n).split(/[\\/]/).pop().replace(/[<>:"|?*\u0000-\u001f]/g, '_').trim(); const e = path.extname(n); let b = n.slice(0, -e.length || undefined).replace(/^[. ]+|[. ]+$/g, '').slice(0, 150);
+    if (!e || !AUD.test(n)) return null; if (!b || RESERVADO.test(b.split('.')[0])) b = '_' + b; return b + e.toLowerCase();
+  }
+  livre() { try { fs.mkdirSync(this.casa, { recursive: true }); const s = fs.statfsSync(this.casa); return s.bavail * s.bsize; } catch { return -1; } }
+  meio(n, tam) { return path.join(this.casa, `${n}.${tam}.parte`); }
+  tamanho(p) { try { return fs.statSync(p).size; } catch { return -1; } }
+  // Quanto já cá está: permite continuar de onde parou.
+  ha(o) { const n = this.nome(o.n), tam = Math.floor(+o.tam); if (!n || !(tam > 0)) return null; if (this.tamanho(path.join(this.casa, n)) === tam) return { feito: true, p: url(path.join(this.casa, n)) }; const x = this.tamanho(this.meio(n, tam)); if (x >= tam) { fs.rmSync(this.meio(n, tam), { force: true }); return { o: 0 }; } return { o: Math.max(0, x) }; }
+  async junta(o) {
+    const n = this.nome(o.n), tam = Math.floor(+o.tam); if (!n || !(tam > 0)) return null;
+    fs.mkdirSync(this.casa, { recursive: true }); const m = this.meio(n, tam), b = Buffer.from(String(o.b), 'base64'), ha = Math.max(0, this.tamanho(m));
+    if (!b.length || +o.o !== ha || ha + b.length > tam) return null;
+    await fs.promises.appendFile(m, b); if (ha + b.length < tam) return { o: ha + b.length };
+    if (this.tamanho(m) !== tam) { fs.rmSync(m, { force: true }); return null; }
+    const e = path.extname(n), base = n.slice(0, -e.length); let f = path.join(this.casa, n); for (let i = 2; fs.existsSync(f); i++) f = path.join(this.casa, `${base} (${i})${e}`);
+    await fs.promises.rename(m, f); return { feito: true, p: url(f) };
+  }
+}
+module.exports = { Pasta, Chegada, AUD, LET, VID, url };

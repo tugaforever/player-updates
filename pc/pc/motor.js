@@ -61,7 +61,7 @@
     // Ao trocar de versão a página recomeça: a música continua onde estava.
     estado() { let g = null; try { g = JSON.parse(localStorage.getItem('pc-antes')); localStorage.removeItem('pc-antes'); } catch (e) {} if (g && g.I && Date.now() - g.q < 30000) { I = g.I; V = 0; abrir(g.ix, g.p, g.t); return { id: I[g.ix].id, ids: I.map(x => x.id), i: g.ix, t: g.t, d: g.d, p: g.p, v: 0 }; } return null; },
     async atualizar() { if (A && I[ix]) localStorage.setItem('pc-antes', JSON.stringify({ I, ix, t: A.currentTime, d: A.duration || 0, p: !A.paused, q: Date.now() })); return P.pede('atualizar', {}); },
-    sistema: () => ({ luz: true, pc: true, discord: true, capas: true, sinc: true }), batida: d => batida(d.n), async faltam(d) { const x = I[ix], r = []; if (!x) return r; agora(!!A && !A.paused || quer); for (const c of new Set([x.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltacapa', { c })) r.push(c); return r; }, medir: () => null, apagar: () => true,
+    sistema: () => ({ luz: true, pc: true, discord: true, capas: true, sinc: true, traz: true }), batida: d => batida(d.n), async faltam(d) { const x = I[ix], r = []; if (!x) return r; agora(!!A && !A.paused || quer); for (const c of new Set([x.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltacapa', { c })) r.push(c); return r; }, medir: () => null, apagar: () => true,
   };
   for (const c of ['bloqueio', 'todas', 'barra', 'vibra', 'toques', 'atalhos', 'inclina', 'cheio', 'registo']) M[c] = () => true;
   window.webkit = { messageHandlers: { leitor: { postMessage: async d => M[d.c] ? M[d.c](d) : P.pede(d.c, d) } } };

@@ -1,7 +1,7 @@
 // App para Windows: a mesma interface do iPhone, com as pastas, o som e os botões do PC.
 const { app, BrowserWindow, protocol, ipcMain, dialog, nativeTheme, nativeImage, net, shell, powerSaveBlocker, screen, Menu, session, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path');
-const { Pasta } = require('./pasta'), { Atualiza, Nucleo } = require('./atualiza'), { Discord } = require('./discord'), { Capas } = require('./capas'), { Sinc } = require('./sinc');
+const { Pasta, Chegada } = require('./pasta'), { Atualiza, Nucleo } = require('./atualiza'), { Discord } = require('./discord'), { Capas } = require('./capas'), { Sinc } = require('./sinc');
 const ID = 'pt.tuga.leitor', WIN = process.platform === 'win32';
 const ARR = global.ARRANQUE;
 app.setAppUserModelId(ID);
@@ -14,6 +14,7 @@ const def = { f: path.join(app.getPath('userData'), 'definicoes.json'), o: null,
   ler(k, v) { if (!this.o) { try { this.o = JSON.parse(fs.readFileSync(this.f, 'utf8')); } catch { this.o = {}; } } return this.o[k] ?? v; },
   guardar(x) { this.ler(''); Object.assign(this.o, x); try { fs.mkdirSync(path.dirname(this.f), { recursive: true }); escreve(this.f, JSON.stringify(this.o)); } catch {} } };
 const pasta = new Pasta(def), copia = () => path.join(app.getPath('userData'), 'biblioteca.json'), base = path.join(ARR.recursos, 'web');
+const chega = new Chegada(path.join(app.getPath('music'), 'Player'));
 let win, atu, nuc, dc, sinc, acordado = null, toca = false;
 
 const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', lrc: 'text/plain; charset=utf-8', woff2: 'font/woff2', jpg: 'image/jpeg', png: 'image/png', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/ogg', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime' };
@@ -66,6 +67,7 @@ const COMANDOS = {
   ultimos: () => pasta.ultimos || [],
   sincestado: () => sinc.estado, async sincprocura() { return (await sinc.procura()).map(({ id, nome, pk }) => ({ id, nome, pronto: !!pk })); }, sincpar: o => sinc.emparelha(String(o.id || ''), String(o.codigo || '')),
   sincabre: o => { sinc.forca = !!o.ja; return sinc.abre(); }, sincpede: o => sinc.pede(o.corpo), sincfecha: () => { sinc.fecha(); return true; }, sincfeito: () => sinc.feito(), sincesquece: () => sinc.esquece(),
+  chegalivre: () => ({ livre: chega.livre(), casa: chega.casa }), chegaha: o => chega.ha(o), chegajunta: async o => { try { return await chega.junta(o); } catch (e) { return { erro: e.code === 'ENOSPC' ? 'cheio' : 'disco' }; } }, chegapasta: () => pasta.juntar([chega.casa]),
   mostrar: o => { const f = pasta.permitido(String(o.n)); if (f) shell.showItemInFolder(f); return !!f; },
   versao: () => { const e = atu.estado; return { ...e, n: Math.max(e.n, ARR.emUso), pronta: e.pronta || ARR.v('pronta') }; },
   procurar: procura, abriu: () => { atu.abriuBem(); ARR.aceitar(); return true; },
