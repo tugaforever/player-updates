@@ -31,7 +31,7 @@ class Discord {
   recebe(op, o) {
     if (op === 3) return this.escreve(4, o);
     if (op === 2) { if (o.code === 4000) this.mau = true; return this.s?.destroy(); }
-    if (o.evt === 'READY') { this.pronto = true; this.ultimo = ''; this.envios = []; this.diz(); this.manda(); }
+    if (o.evt === 'READY') { const eu = String(o.data?.user?.id || ''); if (ID.test(eu)) { if (eu !== this.def.ler('discord-eu', '')) this.def.guardar({ 'discord-eu': eu }); this.conheceu?.(); } this.pronto = true; this.ultimo = ''; this.envios = []; this.diz(); this.manda(); }
   }
   // A página pergunta que capa falta: só a da música a tocar, e só se for para mostrar.
   falta(c) { return this.modo === 'song' && !!this.id && !this.mau && this.capas.falta(c); }

@@ -1,7 +1,7 @@
 // App para Windows: a mesma interface do iPhone, com as pastas, o som e os botões do PC.
 const { app, BrowserWindow, protocol, ipcMain, dialog, nativeTheme, nativeImage, net, shell, powerSaveBlocker, screen, Menu, session, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path');
-const { Pasta, Chegada } = require('./pasta'), { Atualiza, Nucleo } = require('./atualiza'), { Discord } = require('./discord'), { Capas } = require('./capas'), { Sinc } = require('./sinc');
+const { Pasta, Chegada } = require('./pasta'), { Atualiza, Nucleo } = require('./atualiza'), { Discord } = require('./discord'), { Capas } = require('./capas'), { Sinc } = require('./sinc'), { Cor } = require('./cor');
 const ID = 'pt.tuga.leitor', WIN = process.platform === 'win32';
 const ARR = global.ARRANQUE;
 app.setAppUserModelId(ID);
@@ -15,7 +15,7 @@ const def = { f: path.join(app.getPath('userData'), 'definicoes.json'), o: null,
   guardar(x) { this.ler(''); Object.assign(this.o, x); try { fs.mkdirSync(path.dirname(this.f), { recursive: true }); escreve(this.f, JSON.stringify(this.o)); } catch {} } };
 const pasta = new Pasta(def), copia = () => path.join(app.getPath('userData'), 'biblioteca.json'), base = path.join(ARR.recursos, 'web');
 const chega = new Chegada(path.join(app.getPath('music'), 'Player'));
-let win, atu, nuc, dc, sinc, acordado = null, toca = false;
+let win, atu, nuc, dc, sinc, cor, acordado = null, toca = false;
 
 const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', lrc: 'text/plain; charset=utf-8', woff2: 'font/woff2', jpg: 'image/jpeg', png: 'image/png', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/ogg', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime' };
 const tipo = f => TIPOS[path.extname(f).slice(1).toLowerCase()] || 'application/octet-stream', nada = () => new Response('', { status: 404 });
@@ -81,6 +81,7 @@ const COMANDOS = {
   discordsite: () => { shell.openExternal('https://discord.com/developers/applications'); return true; },
   agora: o => { dc.agora({ nada: !!o.nada, ti: String(o.ti || ''), ar: String(o.ar || ''), al: String(o.al || ''), ql: String(o.ql || ''), c: String(o.c || '').slice(0, 60), cs: String(o.cs || '').slice(0, 60), t: +o.t || 0, d: +o.d || 0, p: !!o.p }); },
   faltacapa: o => dc.falta(String(o.c || '')), capa: o => { dc.capas.junta(String(o.id || '').slice(0, 60), o.b); return true; },
+  cor: () => cor.estado, corbot: o => cor.poeToken(o.t), corservidores: () => cor.servidores(), corescolhe: o => cor.escolhe(String(o.id)), corprepara: () => cor.prepara(), corpoe: o => { cor.poe(o.cores); return true; }, corconvite: () => { const u = cor.convite; if (u) shell.openExternal(u); return !!u; }, corsite: () => { const i = dc.id; shell.openExternal('https://discord.com/developers/applications' + (i ? `/${i}/bot` : '')); return true; },
   async discordcanal(o) { const r = await dc.capas.poe(o.u); dc.ultimo = ''; dc.manda(); return { ...dc.estado, res: r }; },
   tocando: o => { if (toca === !!o.sim) return; toca = !!o.sim; tarefas(); if (toca && acordado === null) acordado = powerSaveBlocker.start('prevent-app-suspension'); else if (!toca && acordado !== null) { powerSaveBlocker.stop(acordado); acordado = null; } },
 };
@@ -95,6 +96,8 @@ function janela() {
   win.once('ready-to-show', () => { win.show(); tarefas(); });
   let t; const guarda = () => { clearTimeout(t); t = setTimeout(() => { if (!win.isDestroyed() && !win.isMinimized()) def.guardar({ janela: { ...win.getNormalBounds(), max: win.isMaximized() } }); }, 500); };
   ['resize', 'move', 'maximize', 'unmaximize'].forEach(n => win.on(n, guarda));
+  // Minimizada, a app continua a tocar mas deixa de desenhar.
+  for (const [n, sim] of [['minimize', false], ['hide', false], ['restore', true], ['show', true]]) win.on(n, () => diz({ e: 'vista', sim }));
   win.on('focus', () => { diz({ e: 'voltou', p: 0 }); procura(false); }); win.on('closed', () => { win = null; });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('leitor://app/')) e.preventDefault(); });
@@ -104,6 +107,7 @@ function janela() {
 }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
+let despediu = false; app.on('before-quit', e => { if (despediu || !cor) return; e.preventDefault(); despediu = true; Promise.race([cor.fecha().catch(() => {}), new Promise(r => setTimeout(r, 4000))]).then(() => app.quit()); });
 app.on('will-quit', () => { if (dc) { dc.avisar = () => {}; dc.fecha(); } });
 nativeTheme.on('updated', tarefas);
 app.whenReady().then(() => {
@@ -122,6 +126,7 @@ app.whenReady().then(() => {
   const encolher = b => { const i = nativeImage.createFromBuffer(b); return i.isEmpty() ? b : i.resize({ width: 512, height: 512, quality: 'best' }).toJPEG(86); };
   const t = !app.isPackaged && process.env.PLAYER_TELEFONE; sinc = new Sinc({ def, cofre, ...(t ? { redes: [t.split(':')[0]], porta: +t.split(':')[1] } : {}) });
   const capas = new Capas({ def, cofre, encolher, base: !app.isPackaged && process.env.PLAYER_DISCORD, buscar: (u, o = {}) => net.fetch(u, { ...o, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(25000) }), avisar: id => { if (id) { dc.ja(); diz({ e: 'faltacapa' }); } else dc.diz(); } });
-  dc = new Discord(def, d => diz({ e: 'discord', d }), capas); dc.liga();
+  cor = new Cor({ def, cofre, base: !app.isPackaged && process.env.PLAYER_DISCORD, quem: () => def.ler('discord-eu', ''), avisar: d => diz({ e: 'cor', d }), buscar: (u, o = {}) => net.fetch(u, { ...o, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(15000) }) });
+  dc = new Discord(def, d => diz({ e: 'discord', d }), capas); dc.conheceu = () => { if (cor.r === 'quem') cor.prepara(); }; dc.liga(); if (cor.g) cor.prepara();
   janela(); setTimeout(() => procura(false), 4000);
 });
