@@ -1,0 +1,52 @@
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+08:34:10 Faixa 1 | Gama | True 20264
+08:34:15 Faixa 1 | Gama | True 20264
+08:34:21 Faixa 2 | Gama | True 35720
+08:34:26 Faixa 2 | Gama | True 35720
+08:34:32 Faixa 3 | Gama | True 32120
+08:34:37 Faixa 3 | Gama | True 32120
+08:34:43 Faixa 3 | Gama | True 32120
+08:34:48 Faixa 4 | Gama | True 37508
+08:34:53 Faixa 4 | Gama | True 37508
+08:34:59 Faixa 5 | Gama | True 30776
+08:35:04 Faixa 5 | Gama | True 30776
+08:35:09 Faixa 6 | Gama | True 25152
+08:35:14 Faixa 6 | Gama | True 25152
+08:35:20 Faixa 6 | Gama | True 25152
+08:35:25 Faixa 7 | Gama | True 31088
+08:35:30 Faixa 7 | Gama | True 31088
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+08:35:50 Três & cia | Beta | True 21516
+08:35:55 Três & cia | Beta | True 21516
+08:36:01 Três & cia | Beta | True 21516
+08:36:07 Três & cia | Beta | True 21516
+08:36:22 Três & cia | Beta | True 21516
+08:36:28 Três & cia | Beta | True 21516
+08:36:34 Três & cia | Beta | True 21516
+08:36:40 Três & cia | Beta | True 21516
+08:36:45 Três & cia | Beta | True 21516
+08:36:50 Três & cia | Beta | True 21516
+08:36:55 Um | Beta | True 20264
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+08:37:19 Um | Beta | True 20264
+08:37:24 Um | Beta | True 20264
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
