@@ -9,7 +9,11 @@ permissions:
 concurrency: { group: ios, cancel-in-progress: true }
 jobs:
   ipa:
-    runs-on: macos-26
+    # O primeiro Mac livre faz o IPA.
+    strategy:
+      fail-fast: false
+      matrix: { m: [macos-26, macos-15, macos-15-intel] }
+    runs-on: ${{ matrix.m }}
     timeout-minutes: 45
     defaults: { run: { working-directory: ios } }
     steps:
@@ -23,7 +27,8 @@ jobs:
           xcodegen generate
       - name: Compilar para iPhone
         run: |
-          xcodebuild -version
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"
+          xcodebuild -version | tee xcode.txt
           xcodebuild -project Leitor.xcodeproj -scheme Leitor -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' -derivedDataPath d CODE_SIGNING_ALLOWED=NO build 2>&1 \
             | tee compilar.log | grep -E 'error:|warning: .*(Leitor|Widget)/|BUILD' | tee erros.txt || true
@@ -35,7 +40,8 @@ jobs:
         if: always()
         run: |
           mkdir -p entrega
-          cp erros.txt entrega/ || true
+          [ -f Leitor.ipa ] || git ls-remote --exit-code origin pronto >/dev/null 2>&1 && [ ! -f Leitor.ipa ] && exit 0
+          cp erros.txt xcode.txt entrega/ || true
           N="Falhou em"; [ -f Leitor.ipa ] && { cp Leitor.ipa entrega/; N="Compilado de"; }
           [ -d saida ] && cp -R saida entrega/teste
           cd entrega
