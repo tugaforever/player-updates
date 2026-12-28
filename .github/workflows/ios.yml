@@ -60,8 +60,8 @@ jobs:
     needs: quais
     strategy:
       fail-fast: false
-      matrix: { t: '${{ fromJSON(needs.quais.outputs.t) }}' }
-    runs-on: macos-26
+      matrix: { t: '${{ fromJSON(needs.quais.outputs.t) }}', m: [macos-26, macos-15] }
+    runs-on: ${{ matrix.m }}
     timeout-minutes: 40
     if: needs.quais.outputs.t != '[]'
     defaults: { run: { working-directory: ios } }
@@ -75,14 +75,16 @@ jobs:
           brew install xcodegen
           xcodegen generate
       - name: Testar
-        run: bash teste/${{ matrix.t }}.sh
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          bash teste/${{ matrix.t }}.sh
       - name: Deixar o resultado no ramo do teste
         if: always()
         run: |
           mkdir -p saida; cd saida
-          git init -q -b "teste-${{ matrix.t }}"
+          git init -q -b "teste-${{ matrix.t }}-${{ matrix.m }}"
           git add -A
           git -c user.name=player -c user.email=player@users.noreply.github.com commit -q --allow-empty -m "Testado de $GITHUB_SHA"
-          git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$CHAVE" | base64)" push -qf "https://github.com/$GITHUB_REPOSITORY" "teste-${{ matrix.t }}"
+          git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$CHAVE" | base64)" push -qf "https://github.com/$GITHUB_REPOSITORY" "teste-${{ matrix.t }}-${{ matrix.m }}"
         env:
           CHAVE: ${{ github.token }}
