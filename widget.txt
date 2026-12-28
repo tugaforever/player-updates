@@ -1,0 +1,14 @@
+Test Case '-[Toque.Toque testWidget]' started.
+WIDGET linha 75 Player (0.0, 191.0, 390.0, 72.0)
+WIDGET linha 48 Player (88.0, 217.0, 49.66666666666666, 20.333333333333343)
+WIDGET juntar true ["Sheet Grabber", "Edit", "Done", "close", "Close", "Clear text", " Add Widget", "Player, Now Playing"]
+WIDGET botao Next song true
+WIDGET botao Pause true
+WIDGET botao Play true
+WIDGET outra vez Play false
+WIDGET outra vez Next song true
+WIDGET outra vez Pause false
+WIDGET outra vez Shuffle favourites true
+WIDGET app depois de fechada 1
+Test Case '-[Toque.Toque testWidget]' passed (257.990 seconds).
+** TEST EXECUTE SUCCEEDED **

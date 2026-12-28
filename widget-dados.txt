@@ -1,0 +1,56 @@
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+08:47:50 Faixa 1 | Gama | True 20264
+08:47:59 Faixa 2 | Gama | True 35720
+08:48:05 Faixa 2 | Gama | True 35720
+08:48:10 Faixa 3 | Gama | True 32120
+08:48:16 Faixa 3 | Gama | True 32120
+08:48:21 Faixa 4 | Gama | True 37508
+08:48:27 Faixa 4 | Gama | True 37508
+08:48:33 Faixa 5 | Gama | True 30776
+08:48:39 Faixa 5 | Gama | True 30776
+08:48:44 Faixa 6 | Gama | True 25152
+08:48:50 Faixa 6 | Gama | True 25152
+08:48:55 Faixa 7 | Gama | True 31088
+08:49:01 Faixa 7 | Gama | True 31088
+08:49:07 Faixa 8 | Gama | True 30996
+08:49:12 Faixa 8 | Gama | True 30996
+08:49:43 Três & cia | Beta | True 21516
+08:49:49 Três & cia | Beta | True 21516
+08:49:56 Três & cia | Beta | True 21516
+08:50:01 Três & cia | Beta | True 21516
+08:50:07 Três & cia | Beta | True 21516
+08:50:13 Três & cia | Beta | True 21516
+08:50:19 Três & cia | Beta | True 21516
+08:50:25 Três & cia | Beta | True 21516
+08:50:30 Três & cia | Beta | True 21516
+08:50:36 Três & cia | Beta | True 21516
+08:50:45 Um | Beta | False 20264
+08:50:50 Um | Beta | False 20264
+08:50:55 Um | Beta | True 20264
+08:51:01 Um | Beta | True 20264
+08:51:07 Um | Beta | False 20264
+08:51:13 Um | Beta | False 20264
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+08:51:25 Um | Beta | False 20264
+08:51:30 Um | Beta | False 20264
+08:51:35 Um | Beta | False 20264
+08:51:41 Um | Beta | False 20264
+08:51:46 Um | Beta | False 20264
+08:51:51 Um | Beta | False 20264
+08:51:56 Um | Beta | False 20264
+08:52:02 Um | Beta | False 20264
+08:52:07 Um | Beta | False 20264
+08:52:12 Um | Beta | False 20264
+08:52:17 Um | Beta | False 20264
+08:52:23 Um | Beta | False 20264
+08:52:29 Um | Beta | False 20264
+08:52:34 Um | Beta | False 20264
