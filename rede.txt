@@ -1,0 +1,21 @@
+codigo true encontrou [ [ 'iPhone 17', true ] ]
+codigo errado: codigo
+codigo certo: ok
+repetido: fechado
+abre: ok
+marca {"m":"3087300820","t":1798444227398}
+estado 60 pedacos 12 musicas
+dar {"ok":1} grande {"ok":1}
+poe {"n":3,"m":"1825873059"}
+ficou [["[00:01.00]Do PC",null,0],true,1]
+musica Grande ção.wav 58212044 igual true 17.5 MB/s
+musica Beta - Três & cia.wav 13230044 igual true 18.9 MB/s
+musica Beta - Dois.wav 1764044 igual true 16.5 MB/s
+livre true exe {"nao":true}
+cortada, volta ok
+continua de 12582912
+chegou {"p":"Do PC é nova.wav","feito":true} 15.4 MB/s igual true
+entrou {"f":["nao-existe.wav"]} outra vez {"feito":true,"p":"Do PC é nova.wav"}
+na biblioteca [ 'm:dopcenova|58212038' ]
+segunda ligacao: ok {"m":"4274071218","t":1798444238630} 117 ms
+chave errada: ok ""
