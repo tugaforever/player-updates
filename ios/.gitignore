@@ -1,0 +1,9 @@
+*.xcodeproj
+d/
+s/
+saida/
+Payload/
+*.ipa
+*.log
+.DS_Store
+s2/

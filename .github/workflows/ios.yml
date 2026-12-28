@@ -1,0 +1,59 @@
+name: iOS
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults: { run: { working-directory: ios } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: |
+          mkdir -p web pc/app/nucleo
+          cp -R ../index.html ../versao.json ../v web/
+          cp ../pc/*.js pc/app/nucleo/
+          brew install xcodegen
+          xcodegen generate
+      - name: Compilar para iPhone
+        run: |
+          xcodebuild -version
+          xcodebuild -project Leitor.xcodeproj -scheme Leitor -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath d CODE_SIGNING_ALLOWED=NO build 2>&1 \
+            | tee compilar.log | grep -E 'error:|warning: .*(Leitor|Widget)/|BUILD' | tee erros.txt || true
+          test -d d/Build/Products/Release-iphoneos/Leitor.app
+          mkdir Payload
+          cp -R d/Build/Products/Release-iphoneos/Leitor.app Payload/
+          zip -qry Leitor.ipa Payload
+      - name: Testar no simulador
+        if: contains(github.event.head_commit.message, '[testar]')
+        run: bash teste/simulador.sh
+      - name: Testar a rede
+        if: always() && contains(github.event.head_commit.message, '[rede]') && hashFiles('ios/Leitor.ipa') != ''
+        run: bash teste/rede.sh
+      - name: Testar o widget
+        if: always() && contains(github.event.head_commit.message, '[widget]') && hashFiles('ios/Leitor.ipa') != ''
+        run: bash teste/widget.sh
+      - name: Testar os Atalhos
+        if: always() && contains(github.event.head_commit.message, '[atalhos]') && hashFiles('ios/Leitor.ipa') != ''
+        run: bash teste/atalhos.sh
+      - name: Deixar o resultado no ramo "pronto"
+        if: always()
+        run: |
+          mkdir -p entrega
+          cp erros.txt entrega/ || true
+          N="Falhou em"; [ -f Leitor.ipa ] && { cp Leitor.ipa entrega/; N="Compilado de"; }
+          [ -d saida ] && cp -R saida entrega/teste
+          cd entrega
+          git init -q -b pronto
+          git add -A
+          git -c user.name=player -c user.email=player@users.noreply.github.com commit -qm "$N $GITHUB_SHA"
+          git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$CHAVE" | base64)" push -qf "https://github.com/$GITHUB_REPOSITORY" pronto
+        env:
+          CHAVE: ${{ github.token }}
