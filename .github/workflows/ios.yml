@@ -48,7 +48,8 @@ jobs:
   # Cada teste no seu computador, ao mesmo tempo; o IPA não espera por eles.
   quais:
     runs-on: ubuntu-latest
-    outputs: { t: ${{ steps.t.outputs.t }} }
+    outputs:
+      t: ${{ steps.t.outputs.t }}
     steps:
       - id: t
         env: { M: '${{ github.event.head_commit.message }}' }
