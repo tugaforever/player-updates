@@ -94,6 +94,7 @@ final class Toque: XCTestCase {
     /// Com a app fechada: a ação aparece em Atalhos e põe música a tocar sem abrir a app?
     /// Põe o widget no ecrã principal e usa os botões, como uma pessoa faria.
     func testWidget() {
+        continueAfterFailure = true
         let app = XCUIApplication()
         app.launchEnvironment["LEITOR_TESTE"] = """
         await new Promise(r=>setTimeout(r,6000));document.querySelector('#nvs [data-n="songs"]').click();
@@ -134,14 +135,15 @@ final class Toque: XCTestCase {
         foto("w4-procura")
         let c = sb.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Player' AND elementType IN %@", [XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue]))
         for i in 0..<min(6, c.count) { print("WIDGET linha", c.element(boundBy: i).elementType.rawValue, c.element(boundBy: i).label, c.element(boundBy: i).frame) }
-        if c.count > 0 { c.element(boundBy: c.count - 1).tap() }
+        if c.count > 0 { c.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap() }
         sleep(4)
         foto("w5-pequeno")
         sb.swipeLeft()
         sleep(3)
         foto("w6-medio")
         let mais = sb.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch
-        if mais.exists { mais.tap() }
+        print("WIDGET juntar", mais.exists, sb.buttons.allElementsBoundByIndex.prefix(12).map(\.label))
+        if mais.exists { mais.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
         sleep(3)
         XCUIDevice.shared.press(.home)
         sleep(5)
@@ -149,12 +151,12 @@ final class Toque: XCTestCase {
         for n in ["Next song", "Pause", "Play"] {
             let b = sb.buttons[n].firstMatch
             print("WIDGET botao", n, b.exists)
-            if b.exists { b.tap(); sleep(6); foto("w8-\(n)") }
+            if b.exists { b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(6); foto("w8-\(n)") }
         }
         app.terminate()
         sleep(2)
         let b = sb.buttons["Play"].firstMatch.exists ? sb.buttons["Play"].firstMatch : sb.buttons["Pause"].firstMatch
-        if b.exists { b.tap(); sleep(8); print("WIDGET app depois de fechada", app.state.rawValue); foto("w9-app-fechada") }
+        if b.exists { b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(8); print("WIDGET app depois de fechada", app.state.rawValue); foto("w9-app-fechada") }
     }
 
     func testAtalhos() {
