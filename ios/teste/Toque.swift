@@ -153,6 +153,11 @@ final class Toque: XCTestCase {
             print("WIDGET botao", n, b.exists)
             if b.exists { b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(6); foto("w8-\(n)") }
         }
+        for n in ["Play", "Next song", "Pause", "Shuffle favourites"] {
+            let b = sb.buttons[n].firstMatch
+            print("WIDGET outra vez", n, b.exists)
+            if b.exists { b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(5); foto("w8b-\(n)") }
+        }
         app.terminate()
         sleep(2)
         let b = sb.buttons["Play"].firstMatch.exists ? sb.buttons["Play"].firstMatch : sb.buttons["Pause"].firstMatch

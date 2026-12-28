@@ -22,7 +22,7 @@ final class Montra {
         espera?.cancel()
         let t = DispatchWorkItem { [weak self] in self?.mostrar(titulo, artista, toca, id, imagem) }
         espera = t
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: t)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: t)
     }
 
     private func mostrar(_ titulo: String, _ artista: String, _ toca: Bool, _ id: String, _ imagem: UIImage?) {
@@ -34,10 +34,11 @@ final class Montra {
         let fundo = UIApplication.shared.applicationState == .background
         fila.async {
             if self.pequena?.id != id || self.pequena?.dados == nil { self.pequena = (id, imagem.flatMap(Self.reduzir)) }
+            // Só depois de uma pausa em segundo plano é que o iOS pode ter suspendido a app e deixado a escuta sem responder.
+            let dormiu = fundo && !self.ultima.toca
             self.ultima = Agora(titulo: titulo, artista: artista, toca: toca, capa: self.pequena?.dados)
             self.corpo = (try? JSONEncoder().encode(self.ultima)) ?? Data()
-            // Depois de suspensa, a escuta antiga pode já não responder.
-            if fundo { self.escuta?.cancel(); self.escuta = nil }
+            if dormiu { self.escuta?.cancel(); self.escuta = nil }
             self.abrir { WidgetCenter.shared.reloadTimelines(ofKind: Agora.widget) }
         }
     }
@@ -50,19 +51,21 @@ final class Montra {
         }.jpegData(compressionQuality: 0.78)
     }
 
-    private func abrir(_ pronta: @escaping () -> Void) {
+    private func abrir(_ vez: Int = 0, _ pronta: @escaping () -> Void) {
         if escuta != nil { return pronta() }
+        // A porta pode demorar um instante a ficar livre.
+        let outra = { [weak self] in guard vez < 12 else { return }; self?.fila.asyncAfter(deadline: .now() + 0.25) { self?.abrir(vez + 1, pronta) } }
         let p = NWParameters.tcp
         p.allowLocalEndpointReuse = true
         p.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: NWEndpoint.Port(rawValue: Agora.porta)!)
-        guard let e = try? NWListener(using: p) else { return }
+        guard let e = try? NWListener(using: p) else { return outra() }
         var avisou = false
         e.newConnectionHandler = { [weak self] c in self?.atender(c) }
         e.stateUpdateHandler = { [weak self, weak e] s in
             guard let self, let e, self.escuta === e else { return }
             switch s {
             case .ready: if !avisou { avisou = true; pronta() }
-            case .failed: e.cancel(); self.escuta = nil
+            case .failed, .waiting: e.cancel(); self.escuta = nil; if !avisou { outra() }
             default: break
             }
         }
