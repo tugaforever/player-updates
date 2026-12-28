@@ -92,7 +92,7 @@ struct Barra: View {
                     Spacer(minLength: 0)
                 }
                 .offset(x: dx)
-                .opacity(1 - min(0.85, abs(dx) / 240))
+                .opacity(1.0 - Double(min(CGFloat(0.85), abs(dx) / CGFloat(240))))
                 .contentShape(.rect)
                 .clipShape(.rect(cornerRadius: 11))
             }
