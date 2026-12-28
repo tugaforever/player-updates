@@ -19,8 +19,9 @@ xcrun simctl launch "$ID" pt.tuga.leitor; sleep 6; xcrun simctl terminate "$ID" 
 DOC="$(xcrun simctl get_app_container "$ID" pt.tuga.leitor data)/Documents"
 python3 teste/sons.py "$DOC"
 xcrun simctl launch "$ID" pt.tuga.leitor; sleep 15; xcrun simctl terminate "$ID" pt.tuga.leitor
-( for i in $(seq 60); do sleep 5; curl -s -m 2 http://127.0.0.1:47616/ | python3 -c "import json,sys,time;d=json.load(sys.stdin);print(time.strftime('%X'),d['titulo'],'|',d['artista'],'|',d['toca'],len(d.get('capa') or ''))" 2>/dev/null; done | uniq -f1 > saida/widget-dados.txt ) &
+( for i in $(seq 110); do sleep 5; curl -s -m 2 http://127.0.0.1:47616/ | python3 -c "import json,sys,time;d=json.load(sys.stdin);print(time.strftime('%X'),d['titulo'],'|',d['artista'],'|',d['toca'],len(d.get('capa') or ''))" 2>&1 | tail -1 >> saida/widget-dados.txt; done ) &
 xcodebuild test-without-building "${X[@]}" -only-testing:Toque/Toque/testWidget -resultBundlePath s2/w.xcresult 2>&1 | grep -E 'error:|WIDGET|Test Case|TEST|failed' | tee saida/widget.txt
 cp "$DOC/teste.txt" saida/widget-registo.txt || true
-xcrun simctl spawn "$ID" log show --last 5m --info --style compact --predicate '(process CONTAINS "PlayerWidget") OR (process == "chronod" AND eventMessage CONTAINS "leitor")' 2>/dev/null | cut -c1-400 | tail -400 > saida/widget-sistema.txt
+xcrun simctl spawn "$ID" log show --last 9m --info --style compact --predicate '(process CONTAINS "PlayerWidget") OR (eventMessage CONTAINS "leitor.widget")' 2>/dev/null | cut -c1-400 | grep -E 'leitor|PlayerWidget' | tail -500 > saida/widget-sistema.txt
 xcrun xcresulttool export attachments --path s2/w.xcresult --output-path saida/widget || true
+mkdir -p saida/falhas; cp ~/Library/Logs/DiagnosticReports/*{Leitor,PlayerWidget}* saida/falhas/ 2>/dev/null || true

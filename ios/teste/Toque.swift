@@ -102,6 +102,8 @@ final class Toque: XCTestCase {
         app.launch()
         sleep(14)
         foto("w0-app")
+        // Num simulador acabado de criar, a galeria demora a conhecer os widgets.
+        sleep(75)
         let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         XCUIDevice.shared.press(.home)
         sleep(2)
@@ -118,7 +120,17 @@ final class Toque: XCTestCase {
         sleep(4)
         foto("w3-galeria")
         let q = sb.searchFields.firstMatch
-        if q.waitForExistence(timeout: 5) { q.tap(); sleep(1); q.typeText("Player"); sleep(4) }
+        if q.waitForExistence(timeout: 5) {
+            sleep(20)
+            q.tap(); sleep(2)
+            if sb.buttons["Continue"].exists { sb.buttons["Continue"].tap(); sleep(1) }
+            q.typeText("Player")
+            for _ in 0..<10 {
+                sleep(8)
+                if !sb.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Results'")).firstMatch.exists { break }
+                q.typeText(XCUIKeyboardKey.delete.rawValue); sleep(1); q.typeText("r")
+            }
+        }
         foto("w4-procura")
         let c = sb.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Player' AND elementType IN %@", [XCUIElement.ElementType.cell.rawValue, XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue]))
         for i in 0..<min(6, c.count) { print("WIDGET linha", c.element(boundBy: i).elementType.rawValue, c.element(boundBy: i).label, c.element(boundBy: i).frame) }
