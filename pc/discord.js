@@ -36,7 +36,7 @@ class Discord {
   // A página pergunta que capa falta: só a da música a tocar, e só se for para mostrar.
   falta(c) { return this.modo === 'song' && !!this.id && !this.mau && this.capas.falta(c); }
   // x: { ti, ar, al, t, d, p } ou { nada: true }
-  agora(x) { this.capas.aTocar(x.c || '', x.cs || ''); this.x = { ...x, q: Date.now() }; this.manda(); }
+  agora(x) { this.capas.aTocar(x.c || '', x.cs || ''); const chegou = this.tm && x.d > 0 && !(this.x.d > 0); this.x = { ...x, q: Date.now() }; chegou ? this.ja() : this.manda(); }
   atividade() {
     const x = this.x; if (this.modo === 'app') return { type: 2, details: x.p ? 'Listening to music' : 'Browsing the library' };
     if (x.nada || !x.ti) return { type: 2, details: 'Browsing the library' };
@@ -50,8 +50,8 @@ class Discord {
   // A capa acabou de ficar pronta: não espera pelo resto.
   ja() { clearTimeout(this.tm); this.tm = null; this.manda(); }
   manda() {
-    if (!this.pronto || this.tm) return; const x = this.x, falta = this.modo === 'song' && x.c && !this.capas.url(x.c) && this.capas.falta(x.c, true) ? 1100 - (Date.now() - x.q) : 0, f = Math.max(falta, this.espera()); if (f > 0) { this.tm = setTimeout(() => { this.tm = null; this.manda(); }, f); return; }
-    const a = this.atividade(), k = JSON.stringify({ ...a, timestamps: a.timestamps && Math.round(a.timestamps.start / 3000) }); if (k === this.ultimo) return;
+    if (!this.pronto || this.tm) return; const x = this.x, falta = this.modo === 'song' && x.c && !this.capas.url(x.c) && this.capas.falta(x.c, true) ? 1100 - (Date.now() - x.q) : 0, dura = this.modo === 'song' && x.p && !x.nada && !(x.d > 0) ? 900 - (Date.now() - x.q) : 0, f = Math.max(falta, dura, this.espera()); if (f > 0) { this.tm = setTimeout(() => { this.tm = null; this.manda(); }, f); return; }
+    const a = this.atividade(), k = JSON.stringify({ ...a, timestamps: a.timestamps && [Math.round(a.timestamps.start / 3000), a.timestamps.end ? Math.round((a.timestamps.end - a.timestamps.start) / 1000) : 0] }); if (k === this.ultimo) return;
     this.ultimo = k; this.envios.push(Date.now()); this.escreve(1, { cmd: 'SET_ACTIVITY', args: { pid: process.pid, activity: a }, nonce: String(++this.n) });
   }
 }
