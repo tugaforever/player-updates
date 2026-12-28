@@ -9,7 +9,7 @@ permissions:
 concurrency: { group: ios, cancel-in-progress: true }
 jobs:
   ipa:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 45
     defaults: { run: { working-directory: ios } }
     steps:
@@ -46,20 +46,27 @@ jobs:
         env:
           CHAVE: ${{ github.token }}
   # Cada teste no seu computador, ao mesmo tempo; o IPA não espera por eles.
+  quais:
+    runs-on: ubuntu-latest
+    outputs: { t: ${{ steps.t.outputs.t }} }
+    steps:
+      - id: t
+        env: { M: '${{ github.event.head_commit.message }}' }
+        run: |
+          L=""; for p in testar:simulador rede:rede widget:widget atalhos:atalhos; do case "$M" in *"[${p%%:*}]"*) L="$L,\"${p##*:}\"";; esac; done
+          echo "t=[${L#,}]" >> "$GITHUB_OUTPUT"
   teste:
+    needs: quais
     strategy:
       fail-fast: false
-      matrix: { t: [simulador, rede, widget, atalhos] }
-    runs-on: macos-latest
+      matrix: { t: '${{ fromJSON(needs.quais.outputs.t) }}' }
+    runs-on: macos-26
     timeout-minutes: 40
-    if: contains(github.event.head_commit.message, '[rede]') || contains(github.event.head_commit.message, '[widget]') || contains(github.event.head_commit.message, '[testar]') || contains(github.event.head_commit.message, '[atalhos]')
+    if: needs.quais.outputs.t != '[]'
     defaults: { run: { working-directory: ios } }
-    env:
-      QUER: ${{ contains(github.event.head_commit.message, format('[{0}]', matrix.t == 'simulador' && 'testar' || matrix.t)) }}
     steps:
       - uses: actions/checkout@v4
       - name: Preparar
-        if: env.QUER == 'true'
         run: |
           mkdir -p web pc/app/nucleo
           cp -R ../index.html ../versao.json ../v web/
@@ -67,10 +74,9 @@ jobs:
           brew install xcodegen
           xcodegen generate
       - name: Testar
-        if: env.QUER == 'true'
         run: bash teste/${{ matrix.t }}.sh
       - name: Deixar o resultado no ramo do teste
-        if: always() && env.QUER == 'true'
+        if: always()
         run: |
           mkdir -p saida; cd saida
           git init -q -b "teste-${{ matrix.t }}"
