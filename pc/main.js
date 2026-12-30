@@ -15,7 +15,7 @@ const def = { f: path.join(app.getPath('userData'), 'definicoes.json'), o: null,
   guardar(x) { this.ler(''); Object.assign(this.o, x); try { fs.mkdirSync(path.dirname(this.f), { recursive: true }); escreve(this.f, JSON.stringify(this.o)); } catch {} } };
 const pasta = new Pasta(def), copia = () => path.join(app.getPath('userData'), 'biblioteca.json'), base = path.join(ARR.recursos, 'web');
 const chega = new Chegada(path.join(app.getPath('music'), 'Player'));
-let win, atu, nuc, dc, sinc, cor, acordado = null, toca = false;
+let win, atu, nuc, dc, sinc, cor, acordado = null, toca = false, aceso = null;
 
 const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', lrc: 'text/plain; charset=utf-8', woff2: 'font/woff2', jpg: 'image/jpeg', png: 'image/png', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', wav: 'audio/wav', ogg: 'audio/ogg', opus: 'audio/ogg', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime' };
 const tipo = f => TIPOS[path.extname(f).slice(1).toLowerCase()] || 'application/octet-stream', nada = () => new Response('', { status: 404 });
@@ -54,6 +54,7 @@ function tarefas() { if (WIN && win) win.setThumbarButtons([['prev', 'Previous',
 
 // As duas partes procuram ao mesmo tempo, para nunca ficar uma nova com a outra antiga.
 async function procura(ja = true) { const [a, b] = await Promise.all([atu.procurar(!!ja), nuc.procurar(!!ja)]); return [a, b].includes('nova') ? 'nova' : [a, b].includes('ipa') ? 'ipa' : [a, b].includes('erro') ? 'erro' : 'atual'; }
+function ecraAceso() { const q = toca && !!win && !win.isDestroyed() && win.isFullScreen(); if (q && aceso === null) aceso = powerSaveBlocker.start('prevent-display-sleep'); else if (!q && aceso !== null) { powerSaveBlocker.stop(aceso); aceso = null; } }
 const COMANDOS = {
   lista: () => pasta.lista(),
   pastas: () => pasta.pastas,
@@ -83,7 +84,9 @@ const COMANDOS = {
   faltacapa: o => dc.falta(String(o.c || '')), capa: o => { dc.capas.junta(String(o.id || '').slice(0, 60), o.b); return true; },
   cor: () => cor.estado, corbot: o => cor.poeToken(o.t), corservidores: () => cor.servidores(), corescolhe: o => cor.escolhe(String(o.id)), corprepara: () => cor.prepara(), corpoe: o => { cor.poe(o.cores); return true; }, corconvite: () => { const u = cor.convite; if (u) shell.openExternal(u); return !!u; }, corsite: () => { const i = dc.id; shell.openExternal('https://discord.com/developers/applications' + (i ? `/${i}/bot` : '')); return true; },
   async discordcanal(o) { const r = await dc.capas.poe(o.u); dc.ultimo = ''; dc.manda(); return { ...dc.estado, res: r }; },
-  tocando: o => { if (toca === !!o.sim) return; toca = !!o.sim; tarefas(); if (toca && acordado === null) acordado = powerSaveBlocker.start('prevent-app-suspension'); else if (!toca && acordado !== null) { powerSaveBlocker.stop(acordado); acordado = null; } },
+  // Modo ambiente: ecrã inteiro, e o monitor não se apaga enquanto a música toca.
+  inteiro: o => new Promise(ok => { const q = !!o.sim; if (win.isFullScreen() === q) { ecraAceso(); return ok(true); } const n = q ? 'enter-full-screen' : 'leave-full-screen', f = () => { clearTimeout(t); ecraAceso(); ok(true); }, t = setTimeout(() => { win?.removeListener(n, f); f(); }, 900); win.once(n, f); win.setFullScreen(q); }),
+  tocando: o => { if (toca === !!o.sim) return; toca = !!o.sim; tarefas(); ecraAceso(); if (toca && acordado === null) acordado = powerSaveBlocker.start('prevent-app-suspension'); else if (!toca && acordado !== null) { powerSaveBlocker.stop(acordado); acordado = null; } },
 };
 ipcMain.handle('pede', (e, c, o) => { if (!win || e.sender !== win.webContents || e.senderFrame !== win.webContents.mainFrame || !e.senderFrame.url.startsWith('leitor://app/') || !Object.hasOwn(COMANDOS, c)) throw new Error('pedido'); return COMANDOS[c](o || {}); });
 
@@ -94,11 +97,12 @@ function janela() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false } });
   if (ok && g.max) win.maximize();
   win.once('ready-to-show', () => { win.show(); tarefas(); });
-  let t; const guarda = () => { clearTimeout(t); t = setTimeout(() => { if (!win.isDestroyed() && !win.isMinimized()) def.guardar({ janela: { ...win.getNormalBounds(), max: win.isMaximized() } }); }, 500); };
+  let t; const guarda = () => { clearTimeout(t); t = setTimeout(() => { if (win && !win.isDestroyed() && !win.isMinimized() && !win.isFullScreen()) def.guardar({ janela: { ...win.getNormalBounds(), max: win.isMaximized() } }); }, 500); };
   ['resize', 'move', 'maximize', 'unmaximize'].forEach(n => win.on(n, guarda));
+  win.on('leave-full-screen', () => { ecraAceso(); diz({ e: 'inteiro', sim: false }); });
   // Minimizada, a app continua a tocar mas deixa de desenhar.
   for (const [n, sim] of [['minimize', false], ['hide', false], ['restore', true], ['show', true]]) win.on(n, () => diz({ e: 'vista', sim }));
-  win.on('focus', () => { diz({ e: 'voltou', p: 0 }); procura(false); }); win.on('closed', () => { win = null; });
+  win.on('focus', () => { diz({ e: 'voltou', p: 0 }); procura(false); }); win.on('closed', () => { win = null; ecraAceso(); });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e, u) => { if (!u.startsWith('leitor://app/')) e.preventDefault(); });
   win.webContents.on('page-title-updated', e => e.preventDefault());
