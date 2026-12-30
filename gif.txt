@@ -1,0 +1,27 @@
+total 6968
+drwxr-xr-x  26 runner  staff     832 Dec 30 07:36 .
+drwxr-xr-x   7 runner  staff     224 Dec 30 07:34 ..
+-rw-r--r--   1 runner  staff   91448 Dec 30 07:35 g1302869966-inteira5.jpg
+-rw-r--r--   1 runner  staff  132211 Dec 30 07:35 g1302869966-inteira5.mp4
+-rw-r--r--   1 runner  staff   89247 Dec 30 07:35 g1422489749-inteira5.jpg
+-rw-r--r--   1 runner  staff  131981 Dec 30 07:35 g1422489749-inteira5.mp4
+-rw-r--r--   1 runner  staff  107580 Dec 30 07:35 g1627733319-inteira5.jpg
+-rw-r--r--   1 runner  staff  162246 Dec 30 07:35 g1627733319-inteira5.mp4
+-rw-r--r--   1 runner  staff   61410 Dec 30 07:34 g1667216417-inteira5.jpg
+-rw-r--r--   1 runner  staff   99993 Dec 30 07:35 g1667216417-inteira5.mp4
+-rw-r--r--   1 runner  staff   92539 Dec 30 07:34 g1793636944-inteira5.jpg
+-rw-r--r--   1 runner  staff  148850 Dec 30 07:34 g1793636944-inteira5.mp4
+-rw-r--r--   1 runner  staff  102327 Dec 30 07:35 g2596708875-inteira5.jpg
+-rw-r--r--   1 runner  staff  153881 Dec 30 07:35 g2596708875-inteira5.mp4
+-rw-r--r--   1 runner  staff   93831 Dec 30 07:36 g2804634951-inteira5.jpg
+-rw-r--r--   1 runner  staff  141382 Dec 30 07:36 g2804634951-inteira5.mp4
+-rw-r--r--   1 runner  staff   76881 Dec 30 07:35 g2852388037-inteira5.jpg
+-rw-r--r--   1 runner  staff  101885 Dec 30 07:35 g2852388037-inteira5.mp4
+-rw-r--r--   1 runner  staff   78851 Dec 30 07:35 g4010945708-inteira5.jpg
+-rw-r--r--   1 runner  staff  183494 Dec 30 07:35 g4010945708-inteira5.mp4
+-rw-r--r--   1 runner  staff   73054 Dec 30 07:34 g597247798-inteira5.jpg
+-rw-r--r--   1 runner  staff  160438 Dec 30 07:34 g597247798-inteira5.mp4
+-rw-r--r--   1 runner  staff   46204 Dec 30 07:35 itestegif-inteira5-g.jpg
+-rw-r--r--   1 runner  staff  653158 Dec 30 07:35 itestegif-inteira5-g.mp4
+-rw-r--r--   1 runner  staff   58153 Dec 30 07:34 itestegif-inteira5.jpg
+-rw-r--r--   1 runner  staff  112233 Dec 30 07:34 itestegif-inteira5.mp4
