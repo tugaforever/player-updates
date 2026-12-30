@@ -141,7 +141,7 @@ final class Janela: UIViewController, WKScriptMessageHandlerWithReply, WKNavigat
             motor.opcoes(mistura: num("mistura"), repetirUma: sim("repetir"), pararNoFim: sim("fim"), dormir: num("dormir"))
         case "sistema":
             let k = motor.bloqueio.conta
-            return replyHandler(["vidro": vidro != nil, "vibra": true, "atalhos": true, "luz": true, "cheio": true, "sinc": true, "recebe": true, "widget": true, "inclina": inclinacao.ha, "ecra": Bloqueio.disponivel || Bloqueio.forcar, "ios": UIDevice.current.systemVersion,
+            return replyHandler(["vidro": vidro != nil, "vibra": true, "atalhos": true, "luz": true, "cheio": true, "sinc": true, "recebe": true, "widget": true, "passa": true, "inclina": inclinacao.ha, "ecra": Bloqueio.disponivel || Bloqueio.forcar, "ios": UIDevice.current.systemVersion,
                                  "chaves": Bloqueio.chaves.count, "poupanca": ProcessInfo.processInfo.isLowPowerModeEnabled, "reduz": UIAccessibility.isReduceMotionEnabled,
                                  "feitos": k.feitos, "falhas": k.falhas, "fotos": k.fotos, "videos": k.videos, "erro": k.erro] as [String: Any], nil)
         case "inclina": inclinacao.ligar(sim("sim"))
@@ -156,6 +156,8 @@ final class Janela: UIViewController, WKScriptMessageHandlerWithReply, WKNavigat
         case "rede":
             Rede.uma.estado { r in DispatchQueue.main.async { replyHandler(r, nil) } }
             return
+        case "passa": Passagem.uma.configurar(url: txt("url"), sala: txt("sala"), chave: txt("chave"))
+        case "passaq": return replyHandler(Passagem.uma.ultimoQ, nil)
         case "chegalivre": return replyHandler(["livre": Chegada.livre()], nil)
         case "chegaha":
             Chegada.ha(txt("n"), Int(num("tam"))) { r in DispatchQueue.main.async { replyHandler(r, nil) } }

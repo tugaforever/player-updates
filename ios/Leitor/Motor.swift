@@ -440,6 +440,19 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
 
     func estado(_ nome: String = "estado", _ fundir: Double = 0) {
         avisar?(resumo(nome, fundir))
+        Passagem.uma.viu(self)
+    }
+
+    var idAtual: String { itens.indices.contains(idx) ? itens[idx].id : "" }
+
+    /// O que está a tocar e a fila à volta, para continuar no PC: nome do ficheiro, tamanho, título, artista e duração.
+    func passagem() -> [String: Any]? {
+        guard let p = atual, itens.indices.contains(idx) else { return nil }
+        let a = max(0, idx - 10), l = itens[a..<min(itens.count, a + 60)]
+        return ["v": 1, "p": p.isPlaying, "t": p.currentTime, "i": idx - a, "L": l.enumerated().map { k, x -> [Any] in
+            let s = Pasta.url(x.ficheiro).flatMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize } ?? 0
+            return [(x.ficheiro as NSString).lastPathComponent.precomposedStringWithCanonicalMapping, s, x.titulo, x.artista, a + k == idx ? p.duration : 0]
+        }]
     }
 
     func resumo(_ nome: String = "estado", _ fundir: Double = 0) -> [String: Any] {

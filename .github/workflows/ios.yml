@@ -60,7 +60,7 @@ jobs:
       - id: t
         env: { M: '${{ github.event.head_commit.message }}' }
         run: |
-          L=""; for p in testar:simulador rede:rede widget:widget atalhos:atalhos; do case "$M" in *"[${p%%:*}]"*) L="$L,\"${p##*:}\"";; esac; done
+          L=""; for p in passa:passa testar:simulador rede:rede widget:widget atalhos:atalhos; do case "$M" in *"[${p%%:*}]"*) L="$L,\"${p##*:}\"";; esac; done
           echo "t=[${L#,}]" >> "$GITHUB_OUTPUT"
   teste:
     needs: quais
