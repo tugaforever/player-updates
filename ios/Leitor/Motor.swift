@@ -60,6 +60,10 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
             guard let self, self.itens.indices.contains(self.idx), self.itens[self.idx].capa == id else { return }
             self.info()
         }
+        bloqueio.gif = { [weak self] id in
+            guard let u = self?.gif(id), FileManager.default.fileExists(atPath: u.path) else { return nil }
+            return u
+        }
         comandos()
         let c = NotificationCenter.default
         c.addObserver(self, selector: #selector(interrupcao(_:)), name: AVAudioSession.interruptionNotification, object: nil)
@@ -163,6 +167,15 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
         preparar(id, "", urgente: false)
         if itens.indices.contains(idx), itens[idx].capa == id { info() }
         adiantar()
+    }
+
+    private func gif(_ id: String) -> URL { guardada(id).deletingPathExtension().appendingPathExtension("gif") }
+    func faltaGif(_ id: String) -> Bool { !FileManager.default.fileExists(atPath: gif(id).path) }
+
+    func capaGif(_ id: String, _ dados: Data) {
+        guard !id.isEmpty, dados.starts(with: Data("GIF8".utf8)) else { return }
+        try? dados.write(to: gif(id), options: .atomic)
+        preparar(id, "", urgente: itens.indices.contains(idx) && itens[idx].capa == id)
     }
 
     func imagem(_ id: String) -> UIImage? {
@@ -440,19 +453,6 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
 
     func estado(_ nome: String = "estado", _ fundir: Double = 0) {
         avisar?(resumo(nome, fundir))
-        Passagem.uma.viu(self)
-    }
-
-    var idAtual: String { itens.indices.contains(idx) ? itens[idx].id : "" }
-
-    /// O que está a tocar e a fila à volta, para continuar no PC: nome do ficheiro, tamanho, título, artista e duração.
-    func passagem() -> [String: Any]? {
-        guard let p = atual, itens.indices.contains(idx) else { return nil }
-        let a = max(0, idx - 10), l = itens[a..<min(itens.count, a + 60)]
-        return ["v": 1, "p": p.isPlaying, "t": p.currentTime, "i": idx - a, "L": l.enumerated().map { k, x -> [Any] in
-            let s = Pasta.url(x.ficheiro).flatMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize } ?? 0
-            return [(x.ficheiro as NSString).lastPathComponent.precomposedStringWithCanonicalMapping, s, x.titulo, x.artista, a + k == idx ? p.duration : 0]
-        }]
     }
 
     func resumo(_ nome: String = "estado", _ fundir: Double = 0) -> [String: Any] {

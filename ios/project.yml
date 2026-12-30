@@ -73,7 +73,6 @@ targets:
           - INAlternativeAppName: My Player
           - INAlternativeAppName: Leitor
         UIBackgroundModes: [audio]
-        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
         NSLocalNetworkUsageDescription: Player syncs songs, lyrics, covers, favourites and playlists with your PC over your home network.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true

@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreImage
+import ImageIO
 import MediaPlayer
 import UIKit
 
@@ -24,6 +25,9 @@ final class Bloqueio {
 
     /// Avisa quando a capa de uma música já pode ir para o ecrã bloqueado.
     var pronto: ((String) -> Void)?
+    /// O GIF original de uma capa, se houver.
+    var gif: ((String) -> URL?)?
+    private var gifMau = Set<String>()
     private(set) var modo = Modo.inteira
     private(set) var mexe = false
     private(set) var conta = Conta()
@@ -58,7 +62,7 @@ final class Bloqueio {
     /// o sistema mostra a imagem cheia e recebe o vídeo a seguir.
     func arte(_ id: String, video: String) -> Any? {
         guard #available(iOS 26.0, *), modo != .desligado, !id.isEmpty else { return nil }
-        let k = chave(id, video)
+        let kg = chaveGif(id), k = video.isEmpty && FileManager.default.fileExists(atPath: ficheiros(kg).video.path) ? kg : chave(id, video)
         if let a = feitas[k] { return a }
         let f = ficheiros(k)
         guard let foto = UIImage(contentsOfFile: f.foto.path) else { return nil }
@@ -81,6 +85,7 @@ final class Bloqueio {
 
     func preparar(_ id: String, video: String, urgente: Bool, capa: @escaping () -> UIImage?) {
         guard Self.disponivel || Self.forcar, modo != .desligado, !id.isEmpty else { return }
+        defer { if video.isEmpty { prepararGif(id, urgente: urgente) } }
         let k = chave(id, video), f = ficheiros(k), m = modo, x = mexe
         guard pedidos[k] != true, !(pedidos[k] == false && !urgente), !FileManager.default.fileExists(atPath: f.video.path) else { return }
         pedidos[k] = urgente
@@ -136,6 +141,29 @@ final class Bloqueio {
                   bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
     }
 
+    private static let placa = CIContext(options: [.useSoftwareRenderer: false, .workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
+    private static let raios: [CGFloat] = [0, 2, 4, 8, 14, 22, 32, 45, 58, 70]
+    /// Quanto desfoque leva cada linha (de cima para baixo): cresce devagar, em curva, sem degraus. Uma máscara por camada.
+    private static let mascaras: [CIImage] = {
+        func curva(_ v: CGFloat) -> CGFloat { let k = min(1, max(0, v)); return k * k * (3 - 2 * k) }
+        let cima = CGFloat(A - B - L), fim = cima + CGFloat(L)
+        let quanto = (0..<A).map { n -> CGFloat in
+            let y = CGFloat(n)
+            return 70 * max(curva((cima + 140 - y) / (cima + 140)), curva((y - fim + 120) / 270))
+        }
+        return (1..<raios.count).compactMap { n in
+            var cinza = [UInt8](repeating: 0, count: L * A)
+            for y in 0..<A {
+                let v = UInt8(255 * min(1, max(0, (quanto[y] - raios[n - 1]) / (raios[n] - raios[n - 1]))))
+                if v > 0 { for x in 0..<L { cinza[y * L + x] = v } }
+            }
+            guard let d = CGDataProvider(data: Data(cinza) as CFData),
+                  let m = CGImage(width: L, height: A, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: L, space: CGColorSpaceCreateDeviceGray(),
+                                  bitmapInfo: [], provider: d, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return nil }
+            return CIImage(cgImage: m)
+        }
+    }()
+
     /// A capa inteira, a toda a largura, na zona que o iOS deixa nítida (medida num iPhone: o sistema desfoca
     /// o princípio e o último quinto do vídeo). Acima e abaixo fica o reflexo da própria capa. O desfoque
     /// cresce aos poucos, a começar ainda dentro da capa, para não haver corte nem se notar o reflexo.
@@ -155,29 +183,14 @@ final class Bloqueio {
         }
         guard let base = x.makeImage() else { return nil }
         let i = CIImage(cgImage: base), area = i.extent
-        // Quanto desfoque leva cada linha (de cima para baixo): cresce devagar, em curva, sem degraus.
-        func curva(_ v: CGFloat) -> CGFloat { let k = min(1, max(0, v)); return k * k * (3 - 2 * k) }
-        let raios: [CGFloat] = [0, 2, 4, 8, 14, 22, 32, 45, 58, 70], cima = h - t, fim = cima + w
-        let quanto = (0..<A).map { n -> CGFloat in
-            let y = CGFloat(n)
-            return 70 * max(curva((cima + 140 - y) / (cima + 140)), curva((y - fim + 120) / 270))
-        }
         var tudo = i
-        for n in 1..<raios.count {
+        for n in 1..<raios.count where n - 1 < mascaras.count {
             // Cada camada mais desfocada entra só nas linhas que já passaram a anterior.
-            var cinza = [UInt8](repeating: 0, count: L * A)
-            for y in 0..<A {
-                let v = UInt8(255 * min(1, max(0, (quanto[y] - raios[n - 1]) / (raios[n] - raios[n - 1]))))
-                if v > 0 { for x in 0..<L { cinza[y * L + x] = v } }
-            }
-            guard let d = CGDataProvider(data: Data(cinza) as CFData),
-                  let m = CGImage(width: L, height: A, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: L, space: CGColorSpaceCreateDeviceGray(),
-                                  bitmapInfo: [], provider: d, decode: nil, shouldInterpolate: false, intent: .defaultIntent) else { return base }
             let camada = i.clampedToExtent().applyingGaussianBlur(sigma: Double(raios[n])).cropped(to: area)
-            tudo = camada.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: tudo, kCIInputMaskImageKey: CIImage(cgImage: m)]).cropped(to: area)
+            tudo = camada.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: tudo, kCIInputMaskImageKey: mascaras[n - 1]]).cropped(to: area)
         }
         // Em segundo plano o iOS não deixa usar a placa gráfica.
-        let ctx = CIContext(options: [.useSoftwareRenderer: !gpu, .workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
+        let ctx = gpu ? placa : CIContext(options: [.useSoftwareRenderer: true, .workingColorSpace: NSNull(), .outputColorSpace: NSNull()])
         guard let feito = ctx.createCGImage(tudo, from: area) else { return base }
         return feito.copy(colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!) ?? feito
     }
@@ -198,8 +211,6 @@ final class Bloqueio {
 
     private static func filmar(_ capa: CGImage, _ modo: Modo, _ mexe: Bool, _ gpu: Bool, _ destino: URL, _ foto: URL, _ temFoto: () -> Void) -> (Bool, String) {
         let (fps, quadros) = mexe ? (suave.fps, suave.quadros) : (parado.fps, parado.quadros)
-        let tmp = destino.appendingPathExtension("tmp"), fm = FileManager.default
-        try? fm.removeItem(at: tmp)
         // A composição faz-se uma vez; cada quadro só a desloca (ou repete, se estiver parada).
         var pronta: CGImage?
         if modo == .inteira { pronta = compor(capa, gpu) } else if let q = contexto(A, A) {
@@ -211,6 +222,15 @@ final class Bloqueio {
         desenhar(um, base, modo, fase: 0)
         guard let i = um.makeImage(), let j = UIImage(cgImage: i).jpegData(compressionQuality: 0.92), (try? j.write(to: foto, options: .atomic)) != nil else { return (false, "foto") }
         temFoto()
+        return escrever(destino, quadros: quadros, fps: fps) { x, n in
+            desenhar(x, base, modo, fase: mexe ? Double(n) / Double(quadros) : 0)
+            return true
+        }
+    }
+
+    private static func escrever(_ destino: URL, quadros: Int, fps: Int32, _ desenha: @escaping (CGContext, Int) -> Bool) -> (Bool, String) {
+        let tmp = destino.appendingPathExtension("tmp"), fm = FileManager.default
+        try? fm.removeItem(at: tmp)
         guard let w = try? AVAssetWriter(outputURL: tmp, fileType: .mp4) else { return (false, "criar") }
         let e = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: L, AVVideoHeightKey: A,
@@ -235,7 +255,7 @@ final class Bloqueio {
                 CVPixelBufferLockBaseAddress(pb, [])
                 defer { CVPixelBufferUnlockBaseAddress(pb, []) }
                 guard let x = contexto(L, A, dados: CVPixelBufferGetBaseAddress(pb), linha: CVPixelBufferGetBytesPerRow(pb)) else { return false }
-                desenhar(x, base, modo, fase: mexe ? Double(n) / Double(quadros) : 0)
+                guard desenha(x, n) else { return false }
                 return ad.append(pb, withPresentationTime: CMTime(value: CMTimeValue(n), timescale: fps))
             }
             if !certo { let m = w.error?.localizedDescription ?? "quadro"; w.cancelWriting(); try? fm.removeItem(at: tmp); return (false, m) }
@@ -247,6 +267,76 @@ final class Bloqueio {
         guard w.status == .completed else { return (false, w.error?.localizedDescription ?? "fechar") }
         try? FileManager.default.removeItem(at: destino)
         return ((try? fm.moveItem(at: tmp, to: destino)) != nil, "guardar")
+    }
+
+    // MARK: GIF → vídeo
+
+    private func chaveGif(_ id: String) -> String { "\(id)-\(modo.rawValue)5-g" }
+
+    /// Uma capa em GIF mexe-se também no ecrã bloqueado. Demora uns segundos, por isso a capa parada vai primeiro.
+    private func prepararGif(_ id: String, urgente: Bool) {
+        guard let u = gif?(id), UIApplication.shared.applicationState == .active || Self.forcar else { return }
+        let k = chaveGif(id), f = ficheiros(k), m = modo
+        guard pedidos[k] == nil, !gifMau.contains(k), !FileManager.default.fileExists(atPath: f.video.path) else { return }
+        pedidos[k] = urgente
+        (urgente ? fila : calma).async {
+            // Sem a app aberta o iOS não deixa usar a placa gráfica: pára e recomeça quando voltar.
+            var saiu = false
+            let r = Self.filmarGif(u, m, f.video, f.foto) {
+                saiu = DispatchQueue.main.sync { UIApplication.shared.applicationState == .background }
+                return !saiu
+            }
+            Self.arrumar()
+            DispatchQueue.main.async {
+                self.pedidos[k] = nil
+                if r.0 { self.conta.feitos += 1; self.pronto?(id) } else if !saiu { self.gifMau.insert(k); self.conta.falhas += 1; self.conta.erro = "gif: " + r.1 }
+            }
+        }
+    }
+
+    private static func filmarGif(_ origem: URL, _ modo: Modo, _ destino: URL, _ foto: URL, _ segue: () -> Bool) -> (Bool, String) {
+        guard let s = CGImageSourceCreateWithURL(origem as CFURL, nil) else { return (false, "abrir") }
+        let n = CGImageSourceGetCount(s)
+        guard n > 1 else { return (false, "um quadro") }
+        // Quando começa cada quadro do GIF, até 20 segundos.
+        var inicio: [Double] = [], total = 0.0
+        for i in 0..<n where total < 20 {
+            let p = (CGImageSourceCopyPropertiesAtIndex(s, i, nil) as? [CFString: Any])?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+            let d = (p?[kCGImagePropertyGIFUnclampedDelayTime] as? Double) ?? (p?[kCGImagePropertyGIFDelayTime] as? Double) ?? 0.1
+            inicio.append(total)
+            total += d < 0.011 ? 0.1 : d
+        }
+        // No máximo 100 quadros diferentes, espalhados pelo tempo todo.
+        let salto = max(1, Int((Double(inicio.count) / 100).rounded(.up))), usa = stride(from: 0, to: inicio.count, by: salto).map { $0 }
+        var feitos: [Data] = []
+        for i in usa {
+            guard segue() else { return (false, "saiu") }
+            let j: Data? = autoreleasepool {
+                guard let q = CGImageSourceCreateImageAtIndex(s, i, nil) else { return nil }
+                let l = min(q.width, q.height)
+                guard let c = q.cropping(to: CGRect(x: (q.width - l) / 2, y: (q.height - l) / 2, width: l, height: l)), let fundo = contexto(A, A) else { return nil }
+                fundo.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1))
+                fundo.fill(CGRect(x: 0, y: 0, width: A, height: A))
+                fundo.interpolationQuality = .high
+                fundo.draw(c, in: CGRect(x: 0, y: 0, width: A, height: A))
+                guard let cheio = fundo.makeImage(), let base = modo == .inteira ? compor(cheio, true) : cheio, let x = contexto(L, A) else { return nil }
+                desenhar(x, base, modo, fase: 0)
+                return x.makeImage().flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.93) }
+            }
+            guard let j else { return (false, "quadro \(i)") }
+            feitos.append(j)
+        }
+        // Repete GIFs curtos até perto de 6 segundos, sempre em voltas completas para o ciclo não se notar.
+        let fps = 20, voltas = max(1, Int((6 / total).rounded(.up))), ticks = max(2, Int((total * Double(voltas) * Double(fps)).rounded()))
+        var ultimo = -1, imagem: CGImage?
+        guard (try? feitos[0].write(to: foto, options: .atomic)) != nil else { return (false, "foto") }
+        return escrever(destino, quadros: ticks, fps: Int32(fps)) { x, k in
+            let t = (Double(k) / Double(fps)).truncatingRemainder(dividingBy: total)
+            let i = usa.lastIndex { inicio[$0] <= t + 0.0005 } ?? 0
+            if i != ultimo { ultimo = i; imagem = UIImage(data: feitos[i])?.cgImage }
+            if let imagem { x.draw(imagem, in: CGRect(x: 0, y: 0, width: L, height: A)) }
+            return imagem != nil
+        }
     }
 
     // MARK: Vídeo do utilizador → 3:4
