@@ -1,0 +1,12 @@
+1 com a app aberta {"ha":14,"p":true,"t":1,"i":0,"n":1,"l":["Longa.wav",9600044,"Longa","Unknown Artist",600]}
+  da pagina: true pedidos 2
+Detected file type 'PNG' from extension
+Wrote screenshot to: saida/passa-1.png
+2 em segundo plano, 75 s depois {"ha":8,"p":true,"t":89,"i":0,"n":1,"l":["Longa.wav",9600044,"Longa","Unknown Artist",600]}
+PASSA a app nativa fala sozinha
+3 motor: Longa true
+4 o PC ficou com a musica motor: Longa false
+PASSA parou
+Detected file type 'PNG' from extension
+Wrote screenshot to: saida/passa-2.png
+fim, pedidos 13
