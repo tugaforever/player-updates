@@ -5,7 +5,7 @@ const ID = /^\d{17,20}$/, tubo = n => process.platform === 'win32' ? `\\\\?\\pip
 const txt = s => { s = String(s || '').trim(); if (!s) return undefined; const c = [...s]; return c.length > 127 ? c.slice(0, 126).join('') + '…' : s.length < 2 ? s + '\u200b' : s; };
 
 class Discord {
-  constructor(def, avisar, capas) { Object.assign(this, { def, avisar, capas, s: null, pronto: false, x: { nada: true }, ultimo: '', envios: [], n: 0, mau: false }); }
+  constructor(def, avisar, capas, gifs) { Object.assign(this, { def, avisar, capas, gifs, s: null, pronto: false, x: { nada: true }, ultimo: '', envios: [], n: 0, mau: false }); }
   get modo() { return this.def.ler('discord-modo', 'song'); }
   get id() { return this.def.ler('discord-id', ''); }
   get estado() { return { modo: this.modo, id: this.id, capa: this.capas.estado, r: this.modo === 'off' ? 'off' : !this.id ? 'semid' : this.mau ? 'mau' : this.pronto ? 'ligado' : 'procura' }; }
@@ -31,16 +31,19 @@ class Discord {
   recebe(op, o) {
     if (op === 3) return this.escreve(4, o);
     if (op === 2) { if (o.code === 4000) this.mau = true; return this.s?.destroy(); }
+    // Se o Discord não quiser o GIF, volta a capa parada.
+    if (o.evt === 'ERROR' && o.cmd === 'SET_ACTIVITY' && this.x.c && this.gifs.url(this.x.c)) { this.gifs.maus.add(this.x.c); this.ultimo = ''; return this.manda(); }
     if (o.evt === 'READY') { const eu = String(o.data?.user?.id || ''); if (ID.test(eu)) { if (eu !== this.def.ler('discord-eu', '')) this.def.guardar({ 'discord-eu': eu }); this.conheceu?.(); } this.pronto = true; this.ultimo = ''; this.envios = []; this.diz(); this.manda(); }
   }
   // A página pergunta que capa falta: só a da música a tocar, e só se for para mostrar.
+  faltaGif(c) { return this.modo === 'song' && !!this.id && !this.mau && this.gifs.falta(c); }
   falta(c) { return this.modo === 'song' && !!this.id && !this.mau && this.capas.falta(c); }
   // x: { ti, ar, al, t, d, p } ou { nada: true }
   agora(x) { this.capas.aTocar(x.c || '', x.cs || ''); const chegou = this.tm && x.d > 0 && !(this.x.d > 0); this.x = { ...x, q: Date.now() }; chegou ? this.ja() : this.manda(); }
   atividade() {
     const x = this.x; if (this.modo === 'app') return { type: 2, details: x.p ? 'Listening to music' : 'Browsing the library' };
     if (x.nada || !x.ti) return { type: 2, details: 'Browsing the library' };
-    const u = x.c ? this.capas.url(x.c) : '', img = u ? { assets: { large_image: u, large_text: txt(x.ql) || txt(x.al) || txt(x.ti) } } : {};
+    const u = x.c ? this.gifs.url(x.c) || this.capas.url(x.c) : '', img = u ? { assets: { large_image: u, large_text: txt(x.ql) || txt(x.al) || txt(x.ti) } } : {};
     if (!x.p) return { type: 2, status_display_type: 2, details: txt(x.ti), state: txt('Paused · ' + (x.ar || '')), ...img };
     const i = Math.round(x.q - x.t * 1000);
     return { type: 2, status_display_type: 2, details: txt(x.ti), state: txt(x.ar), ...img, timestamps: { start: i, ...(x.d > 0 ? { end: Math.round(i + x.d * 1000) } : {}) } };

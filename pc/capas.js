@@ -63,4 +63,21 @@ class Capas {
     }
   }
 }
-module.exports = { Capas };
+
+// Capas que mexem: o estado do Discord aceita GIFs por endereço, mas a imagem de um webhook fica sempre parada.
+// O bot do utilizador guarda uma versão pequena como emoji da própria app, que tem um endereço curto e não caduca.
+class Gifs {
+  constructor({ def, cor, avisar, base }) { Object.assign(this, { def, cor, avisar, imagens: base || 'https://cdn.discordapp.com', falhas: new Map(), vai: new Set(), maus: new Set() }); }
+  get mapa() { return this.def.ler('discord-gifs', {}); }
+  get app() { return this.cor().token ? this.def.ler('cor-app', '') : ''; }
+  url(id) { const e = id && !this.maus.has(id) && this.mapa[id]; return /^\d{17,20}$/.test(e || '') ? `${this.imagens}/emojis/${e}.gif?size=128` : ''; }
+  falta(id) { return !!id && !!this.app && !this.mapa[id] && !this.vai.has(id) && (this.falhas.get(id) || 0) < 2; }
+  async junta(id, b64) {
+    if (!this.falta(id) || typeof b64 !== 'string' || !/^R0lGOD[\w+/=]+$/.test(b64) || b64.length > 349000) return; this.vai.add(id);
+    try {
+      const r = await this.cor().pede('POST', `/applications/${this.app}/emojis`, { name: ('gif_' + id).replace(/\W/g, '_').slice(0, 32), image: 'data:image/gif;base64,' + b64 }), m = { ...this.mapa, [id]: String(r.id) }, K = Object.keys(m);
+      while (K.length > 1500) delete m[K.shift()]; this.def.guardar({ 'discord-gifs': m }); this.avisar();
+    } catch { this.falhas.set(id, (this.falhas.get(id) || 0) + 1); } finally { this.vai.delete(id); }
+  }
+}
+module.exports = { Capas, Gifs };

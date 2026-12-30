@@ -1,6 +1,49 @@
 /* O que no iPhone é feito em Swift, aqui é feito com o som do Chromium. Mesmas mensagens, por isso a página é a mesma. */
 (() => {
   const P = window.pcNativo; window.PC = true;
+  // Um GIF pequeno (até 128 px e 250 KB) a partir do original, para caber num emoji do Discord.
+  const gifPequeno = (() => {
+    const MAX = 250000, pausa = () => new Promise(r => setTimeout(r, 0));
+    // Paleta por corte mediano, em cores de 15 bits
+    function paleta(F, n) {
+      const H = new Float64Array(32768); for (const { p } of F) for (let i = 0; i < p.length; i += 4) H[(p[i] >> 3) << 10 | (p[i + 1] >> 3) << 5 | p[i + 2] >> 3]++;
+      const C = []; for (let c = 0; c < 32768; c++) if (H[c]) C.push(c); const ch = (c, k) => c >> (10 - 5 * k) & 31;
+      const caixa = L => { let w = 0, e = 0, m = 0; for (const c of L) w += H[c]; for (let k = 0; k < 3; k++) { let a = 31, b = 0; for (const c of L) { const v = ch(c, k); if (v < a) a = v; if (v > b) b = v; } if (b - a > m) { m = b - a; e = k; } } return { L, w, e, v: m * Math.sqrt(w) }; };
+      const X = [caixa(C)];
+      while (X.length < n) { let j = 0; for (let i = 1; i < X.length; i++) if (X[i].v > X[j].v) j = i; const b = X[j]; if (!b.v) break; b.L.sort((x, y) => ch(x, b.e) - ch(y, b.e)); let s = 0, k = 0; while (k < b.L.length - 1 && s < b.w / 2) s += H[b.L[k++]]; k = Math.max(1, k); X.splice(j, 1, caixa(b.L.slice(0, k)), caixa(b.L.slice(k))); }
+      const P = X.map(b => { const s = [0, 0, 0]; for (const c of b.L) for (let k = 0; k < 3; k++) s[k] += ch(c, k) * H[c]; return s.map(v => Math.min(255, Math.round(v / b.w * 255 / 31))); }), M = new Uint8Array(32768);
+      for (const c of C) { const r = ch(c, 0) * 255 / 31, g = ch(c, 1) * 255 / 31, a = ch(c, 2) * 255 / 31; let d = 1e9; P.forEach((q, i) => { const x = (q[0] - r) ** 2 * 3 + (q[1] - g) ** 2 * 6 + (q[2] - a) ** 2; if (x < d) { d = x; M[c] = i; } }); }
+      return { P, M };
+    }
+    function lzw(I, bits, o) {
+      const lim = 1 << bits, D = new Map(); let sz = bits + 1, nx = lim + 2, ac = 0, nb = 0, bl = []; o.push(bits);
+      const byte = b => { bl.push(b); if (bl.length === 255) { o.push(255, ...bl); bl = []; } }, sai = c => { ac |= c << nb; nb += sz; while (nb >= 8) { byte(ac & 255); ac >>>= 8; nb -= 8; } };
+      sai(lim); let a = I[0];
+      for (let i = 1; i < I.length; i++) { const k = I[i], q = a << 8 | k, v = D.get(q); if (v !== undefined) { a = v; continue; } sai(a); if (nx < 4096) { D.set(q, nx); if (nx === 1 << sz) sz++; nx++; } else { sai(lim); D.clear(); sz = bits + 1; nx = lim + 2; } a = k; }
+      sai(a); sai(lim + 1); if (nb) byte(ac & 255); if (bl.length) o.push(bl.length, ...bl); o.push(0);
+    }
+    async function faz(F, l, n) {
+      const { P, M } = paleta(F, n), vaz = P.length; let bits = 2; while (1 << bits < vaz + 1) bits++;
+      const o = [71, 73, 70, 56, 57, 97, l, 0, l, 0, 0xf0 | bits - 1, 0, 0]; for (let i = 0; i < 1 << bits; i++) o.push(...(P[i] || [0, 0, 0]));
+      o.push(33, 255, 11, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0); const visto = new Int16Array(l * l).fill(-1); let t = 0, dado = 0;
+      for (const { p, ms } of F) {
+        const I = new Uint8Array(l * l); for (let i = 0; i < I.length; i++) { const c = M[(p[i * 4] >> 3) << 10 | (p[i * 4 + 1] >> 3) << 5 | p[i * 4 + 2] >> 3], v = visto[i]; if (v >= 0 && (v === c || Math.abs(P[v][0] - P[c][0]) + Math.abs(P[v][1] - P[c][1]) + Math.abs(P[v][2] - P[c][2]) < 14)) I[i] = vaz; else { I[i] = c; visto[i] = c; } }
+        t += ms; const cs = Math.max(2, Math.round(t / 10) - dado); dado += cs; o.push(33, 249, 4, 5, cs & 255, cs >> 8, vaz, 0, 44, 0, 0, 0, 0, l, 0, l, 0, 0); lzw(I, bits, o); if (o.length > MAX) return null; await pausa();
+      }
+      o.push(59); return o.length > MAX ? null : Uint8Array.from(o);
+    }
+    return async b64 => {
+      const data = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), D = new ImageDecoder({ data, type: 'image/gif' }); await D.tracks.ready; await D.completed; const T = D.tracks.selectedTrack, Q = []; if (!T || T.frameCount < 2) return null;
+      const tela = (s, w, h, l) => { const c = new OffscreenCanvas(l, l), x = c.getContext('2d', { willReadFrequently: true }), m = Math.min(w, h); x.fillStyle = '#000'; x.fillRect(0, 0, l, l); x.imageSmoothingQuality = 'high'; x.drawImage(s, (w - m) / 2, (h - m) / 2, m, m, 0, 0, l, l); return { c, x }; };
+      let tot = 0; for (let i = 0; i < T.frameCount && tot < 15000; i++) { const { image: v } = await D.decode({ frameIndex: i }), ms = Math.max(20, (v.duration || 1e5) / 1000); tot += ms; const u = Q[Q.length - 1]; if (u && u.ms < 60) u.ms += ms; else Q.push({ c: tela(v, v.displayWidth, v.displayHeight, 128).c, ms }); v.close(); }
+      D.close(); if (Q.length < 2) return null;
+      for (const [l, n, k] of [[128, 255, 1], [128, 128, 1], [128, 96, 2], [112, 64, 2], [96, 64, 2], [96, 48, 3], [80, 32, 4], [64, 32, 6]]) {
+        const F = []; for (let i = 0; i < Q.length; i += k) F.push({ p: tela(Q[i].c, 128, 128, l).x.getImageData(0, 0, l, l).data, ms: Q.slice(i, i + k).reduce((s, x) => s + x.ms, 0) });
+        if (F.length < 2) break; const g = await faz(F, l, n); if (g) { let s = ''; for (let i = 0; i < g.length; i += 8192) s += String.fromCharCode(...g.subarray(i, i + 8192)); return btoa(s); }
+      }
+      return null;
+    };
+  })();
   const url = n => '/ficheiros/' + n.split('/').map(encodeURIComponent).join('/');
   const LN = m => window.LN && window.LN(m);
   const novo = () => { const a = new Audio(); a.preload = 'auto'; a._f = 1; a._g = 1; return a; };
@@ -61,7 +104,9 @@
     // Ao trocar de versão a página recomeça: a música continua onde estava.
     estado() { let g = null; try { g = JSON.parse(localStorage.getItem('pc-antes')); localStorage.removeItem('pc-antes'); } catch (e) {} if (g && g.I && Date.now() - g.q < 30000) { I = g.I; V = 0; abrir(g.ix, g.p, g.t); return { id: I[g.ix].id, ids: I.map(x => x.id), i: g.ix, t: g.t, d: g.d, p: g.p, v: 0 }; } return null; },
     async atualizar() { if (A && I[ix]) localStorage.setItem('pc-antes', JSON.stringify({ I, ix, t: A.currentTime, d: A.duration || 0, p: !A.paused, q: Date.now() })); return P.pede('atualizar', {}); },
-    sistema: () => ({ luz: true, pc: true, discord: true, capas: true, sinc: true, traz: true, cor: true, inteiro: true }), batida: d => batida(d.n), async faltam(d) { const x = I[ix], r = []; if (!x) return r; agora(!!A && !A.paused || quer); for (const c of new Set([x.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltacapa', { c })) r.push(c); return r; }, medir: () => null, apagar: () => true,
+    sistema: () => ({ luz: true, pc: true, discord: true, capas: true, sinc: true, traz: true, cor: true, inteiro: true, gif: true }), batida: d => batida(d.n), async faltam(d) { const x = I[ix], r = []; if (!x) return r; agora(!!A && !A.paused || quer); for (const c of new Set([x.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltacapa', { c })) r.push(c); return r; },
+    async faltagif(d) { const r = []; for (const c of new Set([I[ix]?.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltagif', { c })) r.push(c); return r; },
+    async capagif(d) { const b = await gifPequeno(d.b).catch(() => null); if (b) await P.pede('capagif', { id: d.id, b }); return !!b; }, medir: () => null, apagar: () => true,
   };
   for (const c of ['bloqueio', 'todas', 'barra', 'vibra', 'toques', 'atalhos', 'inclina', 'cheio', 'registo']) M[c] = () => true;
   window.webkit = { messageHandlers: { leitor: { postMessage: async d => M[d.c] ? M[d.c](d) : P.pede(d.c, d) } } };

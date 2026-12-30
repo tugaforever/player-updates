@@ -1,7 +1,7 @@
 // App para Windows: a mesma interface do iPhone, com as pastas, o som e os botões do PC.
 const { app, BrowserWindow, protocol, ipcMain, dialog, nativeTheme, nativeImage, net, shell, powerSaveBlocker, screen, Menu, session, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path');
-const { Pasta, Chegada } = require('./pasta'), { Atualiza, Nucleo } = require('./atualiza'), { Discord } = require('./discord'), { Capas } = require('./capas'), { Sinc } = require('./sinc'), { Cor } = require('./cor');
+const { Pasta, Chegada } = require('./pasta'), { Atualiza, Nucleo } = require('./atualiza'), { Discord } = require('./discord'), { Capas, Gifs } = require('./capas'), { Sinc } = require('./sinc'), { Cor } = require('./cor');
 const ID = 'pt.tuga.leitor', WIN = process.platform === 'win32';
 const ARR = global.ARRANQUE;
 app.setAppUserModelId(ID);
@@ -82,6 +82,7 @@ const COMANDOS = {
   discordsite: () => { shell.openExternal('https://discord.com/developers/applications'); return true; },
   agora: o => { dc.agora({ nada: !!o.nada, ti: String(o.ti || ''), ar: String(o.ar || ''), al: String(o.al || ''), ql: String(o.ql || ''), c: String(o.c || '').slice(0, 60), cs: String(o.cs || '').slice(0, 60), t: +o.t || 0, d: +o.d || 0, p: !!o.p }); },
   faltacapa: o => dc.falta(String(o.c || '')), capa: o => { dc.capas.junta(String(o.id || '').slice(0, 60), o.b); return true; },
+  faltagif: o => dc.faltaGif(String(o.c || '')), capagif: o => { dc.gifs.junta(String(o.id || '').slice(0, 60), o.b); return true; },
   cor: () => cor.estado, corbot: o => cor.poeToken(o.t), corservidores: () => cor.servidores(), corescolhe: o => cor.escolhe(String(o.id)), corprepara: () => cor.prepara(), corpoe: o => { cor.poe(o.cores); return true; }, corconvite: () => { const u = cor.convite; if (u) shell.openExternal(u); return !!u; }, corsite: () => { const i = dc.id; shell.openExternal('https://discord.com/developers/applications' + (i ? `/${i}/bot` : '')); return true; },
   async discordcanal(o) { const r = await dc.capas.poe(o.u); dc.ultimo = ''; dc.manda(); return { ...dc.estado, res: r }; },
   // Modo ambiente: ecrã inteiro, e o monitor não se apaga enquanto a música toca.
@@ -131,6 +132,6 @@ app.whenReady().then(() => {
   const t = !app.isPackaged && process.env.PLAYER_TELEFONE; sinc = new Sinc({ def, cofre, ...(t ? { redes: [t.split(':')[0]], porta: +t.split(':')[1] } : {}) });
   const capas = new Capas({ def, cofre, encolher, base: !app.isPackaged && process.env.PLAYER_DISCORD, buscar: (u, o = {}) => net.fetch(u, { ...o, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(25000) }), avisar: id => { if (id) { dc.ja(); diz({ e: 'faltacapa' }); } else dc.diz(); } });
   cor = new Cor({ def, cofre, base: !app.isPackaged && process.env.PLAYER_DISCORD, quem: () => def.ler('discord-eu', ''), avisar: d => diz({ e: 'cor', d }), buscar: (u, o = {}) => net.fetch(u, { ...o, credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(15000) }) });
-  dc = new Discord(def, d => diz({ e: 'discord', d }), capas); dc.conheceu = () => { if (cor.r === 'quem') cor.prepara(); }; dc.liga(); if (cor.g) cor.prepara();
+  dc = new Discord(def, d => diz({ e: 'discord', d }), capas, new Gifs({ def, cor: () => cor, avisar: () => dc.ja(), base: !app.isPackaged && process.env.PLAYER_DISCORD })); dc.conheceu = () => { if (cor.r === 'quem') cor.prepara(); }; dc.liga(); if (cor.g) cor.prepara();
   janela(); setTimeout(() => procura(false), 4000);
 });
