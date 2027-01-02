@@ -136,7 +136,8 @@ final class Fita: Som {
     }
 
     func marcar(_ daqui: TimeInterval) {
-        let alvo = mach_absolute_time() + AVAudioTime.hostTime(forSeconds: max(0, daqui))
+        // O relógio deste nó anda à velocidade da fita, por isso a espera tem de ser contada nele.
+        let alvo = mach_absolute_time() + AVAudioTime.hostTime(forSeconds: max(0, daqui) * Double(varia.rate))
         guard !isPlaying, liga(), marca() else { return }
         no.play(at: AVAudioTime(hostTime: alvo))
         isPlaying = true

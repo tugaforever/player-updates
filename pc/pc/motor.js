@@ -48,19 +48,21 @@
   const LN = m => window.LN && window.LN(m);
   const novo = () => { const a = new Audio(); a.preload = 'auto'; a._f = 1; a._g = 1; return a; };
   let I = [], ix = 0, V = 0, op = { mistura: 0 }, vol = 1, A = null, S = null, quer = false, nAb = 0, bat = 0; const sai = new Set();
+  // Velocidade de cada música: por gosto, o tom muda com ela (como uma fita) ou fica igual.
+  let K = null; const anda = (a, x) => { a._v = x.v || 1; a.preservesPitch = a._v !== 1 && !x.vt; a.defaultPlaybackRate = a._v; if (a.playbackRate !== a._v) a.playbackRate = a._v; };
   const poe = a => { a.volume = Math.max(0, Math.min(1, vol * a._g * a._f)); };
   const larga = a => { if (!a) return; clearInterval(a._t); sai.delete(a); a.onended = a.onerror = a.onloadedmetadata = null; a.pause(); a.removeAttribute('src'); a.load(); };
   // Sobe ou desce o som sem saltos (curva de potência constante).
   const fade = (a, ate, seg, fim) => { clearInterval(a._t); const de = a._f, t0 = performance.now(); a._t = setInterval(() => { const x = Math.min(1, (performance.now() - t0) / 1000 / seg); a._f = ate > de ? de + (ate - de) * Math.sin(x * Math.PI / 2) : ate + (de - ate) * Math.cos(x * Math.PI / 2); poe(a); if (x === 1) { clearInterval(a._t); fim && fim(); } }, 30); };
   // Para o Discord: só quando muda a música, se pausa ou se salta no tempo.
-  let agS = '', agI = 0; const agora = p => { const x = A && I[ix], t = A?.currentTime || 0, i = Date.now() - t * 1000, k = x ? x.id + p + x.ti + x.q + x.c + (I[ix + 1]?.c || '') + (A.duration > 0) : ''; if (k === agS && (!p || Math.abs(i - agI) < 1500)) return; agS = k; agI = i; P.pede('agora', x ? { ti: x.ti, ar: x.ar, al: x.al, ql: x.q, c: x.c, cs: I[ix + 1]?.c || '', t, d: A.duration || 0, p } : { nada: true }); };
+  let agS = '', agI = 0; const agora = p => { const x = A && I[ix], v = A?._v || 1, t = (A?.currentTime || 0) / v, i = Date.now() - t * 1000, k = x ? x.id + p + v + x.ti + x.q + x.c + (I[ix + 1]?.c || '') + (A.duration > 0) : ''; if (k === agS && (!p || Math.abs(i - agI) < 1500)) return; agS = k; agI = i; P.pede('agora', x ? { ti: x.ti, ar: x.ar, al: x.al, ql: x.q, c: x.c, cs: I[ix + 1]?.c || '', t, d: (A.duration || 0) / v, p } : { nada: true }); };
   const est = (e = 'estado', f = 0) => { const p = !!A && !A.paused; P.pede('tocando', { sim: p }); agora(p); LN({ e, v: V, i: ix, id: I[ix]?.id || '', t: A?.currentTime || 0, d: A && isFinite(A.duration) ? A.duration : 0, p, f }); };
   const esquece = () => { if (S) { larga(S.a); S = null; } }, cala = () => { for (const a of [...sai]) larga(a); };
   const liga = a => { a.onended = () => { if (a === A) acabou(); }; };
   function abrir(i, toca, t = 0, fundir = 0, falhas = 0) {
     if (!I[i]) return; const x = I[i], n = ++nAb; quer = toca; let a;
     if (S && S.id === x.id) { a = S.a; S = null; } else { esquece(); a = novo(); a.src = url(x.f); }
-    cala(); a._g = x.g; const velho = A, junta = fundir > 0 && toca && velho && !velho.paused; ix = i;
+    cala(); if (K && K.id !== x.id) K = null; a._g = x.g; anda(a, x); const velho = A, junta = fundir > 0 && toca && velho && !velho.paused; ix = i;
     if (!junta) { if (velho) larga(velho); A = a; a._f = 1; poe(a); }
     const falha = () => { if (n !== nAb) return; LN({ e: 'erro', id: x.id }); larga(a); if (A === a) A = null; if (toca && falhas < 5 && I[i + 1]) abrir(i + 1, true, 0, 0, falhas + 1); else { if (A) larga(A); A = null; est(); } };
     const pronto = () => {
@@ -80,8 +82,9 @@
   setInterval(() => {
     if (op.dormir && Date.now() >= op.dormir) { op.dormir = 0; M.pausar(); LN({ e: 'dormiu' }); }
     if (!A || A.paused) return; if (++bat % 5 === 0) est();
-    const x = I[ix + 1], d = A.duration, r = d - A.currentTime, m = op.mistura || 0; if (!x || op.repetir || op.fim || !(d > 0)) return;
-    if (r < Math.max(20, m + 12) && !S) { const a = novo(); a._g = x.g; poe(a); a.src = url(x.f); S = { id: x.id, a }; }
+    if (K && K.id === I[ix]?.id) { const f = (K.b - A.currentTime) / A._v; if (f < .12 && f > -.5 && !K.m) { const k = K, a = A; k.m = 1; setTimeout(() => { k.m = 0; if (K === k && A === a && !a.paused) { a.currentTime = k.a; est(); } }, Math.max(0, f * 1000)); } return; }
+    const x = I[ix + 1], d = A.duration / A._v, r = d - A.currentTime / A._v, m = op.mistura || 0; if (!x || op.repetir || op.fim || !(d > 0)) return;
+    if (r < Math.max(20, m + 12) && !S) { const a = novo(); a._g = x.g; poe(a); a.src = url(x.f); anda(a, x); S = { id: x.id, a }; }
     if (m > 0 && !x.j && d > m * 3) { if (r <= m && r > .4) abrir(ix + 1, true, 0, Math.min(m, r)); }
     // Sem mistura: a seguinte arranca no instante em que esta acaba, já carregada.
     else if (r < .25 && r > 0 && S && S.a.readyState >= 3 && !S.m) { const s = S; s.m = 1; setTimeout(() => { if (S === s && A && !A.paused && I[ix + 1]?.id === s.id) { const v = A; S = null; v.onended = null; A = s.a; A._f = 1; poe(A); liga(A); nAb++; ix++; A.play(); setTimeout(() => larga(v), 400); est('mudou'); } }, Math.max(0, r * 1000 - 12)); }
@@ -97,16 +100,17 @@
   const M = {
     async lista() { const r = await P.pede('lista', {}); window.pcFalta = r.falta; const c = JSON.stringify(r.falta); if (r.falta.length && c !== M._f) { M._f = c; setTimeout(() => window.pcAviso && pcAviso(r.falta), 400); } if (!r.falta.length) M._f = ''; return r.falta.length ? r.L.concat((window.pcTem ? pcTem() : []).filter(n => r.falta.some(f => n.startsWith(f + '/'))).map(n => ({ n, s: 1, m: 0 }))) : r.L; },
     duracao: d => new Promise(r => { const a = new Audio(); a.preload = 'metadata'; const f = v => { a.removeAttribute('src'); r(v); }; a.onloadedmetadata = () => f(isFinite(a.duration) ? a.duration : 0); a.onerror = () => f(0); a.src = url(d.n); }),
-    fila(d) { V = d.v; if (d.manter && A && I[ix]) { const id = I[ix].id, k = d.itens[d.i]?.id === id ? d.i : d.itens.findIndex(x => x.id === id); if (k >= 0) { I = d.itens; ix = k; } else { I = [I[ix], ...d.itens.slice(Math.max(0, d.i) + 1)]; ix = 0; } if (S && I[ix + 1]?.id !== S.id) esquece(); A._g = I[ix].g; poe(A); return est(); } I = d.itens; abrir(d.i, d.tocar, d.t); },
+    fila(d) { V = d.v; if (d.manter && A && I[ix]) { const id = I[ix].id, k = d.itens[d.i]?.id === id ? d.i : d.itens.findIndex(x => x.id === id); if (k >= 0) { I = d.itens; ix = k; } else { I = [I[ix], ...d.itens.slice(Math.max(0, d.i) + 1)]; ix = 0; } if (S && I[ix + 1]?.id !== S.id) esquece(); A._g = I[ix].g; poe(A); anda(A, I[ix]); return est(); } I = d.itens; abrir(d.i, d.tocar, d.t); },
     opcoes(d) { op = d; }, volume(d) { vol = d.v; if (A) poe(A); sai.forEach(poe); },
     tocar() { quer = true; if (A) A.play().then(() => est(), () => est()); }, pausar() { quer = false; cala(); if (A) { A.pause(); clearInterval(A._t); A._f = 1; poe(A); } est(); },
     ir(d) { if (!A) return; if (S && S.m) S.m = 0; A.currentTime = Math.max(0, Math.min(d.t, (A.duration || 1e9) - .3)); est(); }, // Para tocar certo com o iPhone: onde vai ao certo, e andar um nada mais depressa ou mais devagar.
-    pos: () => ({ t: A ? A.currentTime : 0 }), ritmo(d) { if (!A) return; A.preservesPitch = false; if (Math.abs(A.playbackRate - d.v) > .0004) A.playbackRate = d.v; },
+    pos: () => ({ t: A ? A.currentTime : 0 }), ritmo(d) { if (!A) return; const v = (A._v || 1) * d.v; if (Math.abs(A.playbackRate - v) > .0004) A.playbackRate = v; },
+    laco(d) { K = d.sim && I[ix] ? { id: I[ix].id, a: d.a, b: d.b } : null; esquece(); },
     parar() { nAb++; esquece(); cala(); larga(A); A = null; I = []; P.pede('tocando', { sim: false }); agora(false); },
     // Ao trocar de versão a página recomeça: a música continua onde estava.
     estado() { let g = null; try { g = JSON.parse(localStorage.getItem('pc-antes')); localStorage.removeItem('pc-antes'); } catch (e) {} if (g && g.I && Date.now() - g.q < 30000) { I = g.I; V = 0; abrir(g.ix, g.p, g.t); return { id: I[g.ix].id, ids: I.map(x => x.id), i: g.ix, t: g.t, d: g.d, p: g.p, v: 0 }; } return null; },
     async atualizar() { if (A && I[ix]) localStorage.setItem('pc-antes', JSON.stringify({ I, ix, t: A.currentTime, d: A.duration || 0, p: !A.paused, q: Date.now() })); return P.pede('atualizar', {}); },
-    sistema: () => ({ luz: true, pc: true, discord: true, capas: true, sinc: true, traz: true, cor: true, inteiro: true, gif: true }), batida: d => batida(d.n), async faltam(d) { const x = I[ix], r = []; if (!x) return r; agora(!!A && !A.paused || quer); for (const c of new Set([x.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltacapa', { c })) r.push(c); return r; },
+    sistema: () => ({ luz: true, pc: true, discord: true, capas: true, sinc: true, traz: true, cor: true, inteiro: true, gif: true, vel: true, laco: true }), batida: d => batida(d.n), async faltam(d) { const x = I[ix], r = []; if (!x) return r; agora(!!A && !A.paused || quer); for (const c of new Set([x.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltacapa', { c })) r.push(c); return r; },
     async faltagif(d) { const r = []; for (const c of new Set([I[ix]?.c, I[ix + 1]?.c])) if (c && d.ids.includes(c) && await P.pede('faltagif', { c })) r.push(c); return r; },
     async capagif(d) { const b = await gifPequeno(d.b).catch(() => null); if (b) await P.pede('capagif', { id: d.id, b }); return !!b; }, medir: () => null, apagar: () => true,
   };

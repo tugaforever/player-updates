@@ -20,7 +20,7 @@ await p({ c: "ir", t: 29 }); await p({ c: "laco", a: 30, b: 32, sim: true }); aw
 await fila(x(.8, true), true); await voltas("repete em fita .8", 7); await p({ c: "laco", a: 0, b: 0, sim: false }); await d(3); R.solta = (await e())[0];
 /* Passagem de uma música para a outra, em fita: o tempo total tem de bater certo */
 const g = (v, vt) => [1, 2, 3].map(k => it("G" + k, `Gama - Faixa ${k}.wav`, v, vt));
-for (const [n, v, vt] of [["fitas", 1.25, true], ["tons iguais", 1.25, false]]) { await fila(g(v, vt), false, 8); let a = await e(), t = 0; const t0 = performance.now(); while (a[2] === "G1" && performance.now() - t0 < 9000) { await d(.02); a = await e(); } t = (performance.now() - t0) / 1000; await d(2); const b = await e(); R["passa " + n] = [+t.toFixed(2), "certo 3.2", b[2], +b[0].toFixed(2)]; }
+for (const [n, v, vt] of [["fitas", 1.25, true], ["tons iguais", 1.25, false], ["fitas lentas", .8, true]]) { await fila(g(v, vt), false, 8); let a = await e(), t = 0; const t0 = performance.now(); while (a[2] === "G1" && performance.now() - t0 < 9000) { await d(.02); a = await e(); } t = (performance.now() - t0) / 1000; await d(2); const b = await e(); R["passa " + n] = [+t.toFixed(2), "certo 3.2", b[2], +b[0].toFixed(2)]; }
 await fila([it("G1", "Gama - Faixa 1.wav", 1.25, true), it("G2", "Gama - Faixa 2.wav", 1, true)], false, 8); await d(5.2); const z = await e(); R["fita para normal"] = [z[2], +z[0].toFixed(2), "certo 2.0"];
 await fila(x(.8, true)); await d(1); await mede("fim", 2);
 return JSON.stringify(R, null, 1);
