@@ -141,7 +141,7 @@ final class Janela: UIViewController, WKScriptMessageHandlerWithReply, WKNavigat
             motor.opcoes(mistura: num("mistura"), repetirUma: sim("repetir"), pararNoFim: sim("fim"), dormir: num("dormir"))
         case "sistema":
             let k = motor.bloqueio.conta
-            return replyHandler(["vidro": vidro != nil, "vibra": true, "atalhos": true, "luz": true, "cheio": true, "sinc": true, "recebe": true, "widget": true, "gif": true, "inclina": inclinacao.ha, "ecra": Bloqueio.disponivel || Bloqueio.forcar, "ios": UIDevice.current.systemVersion,
+            return replyHandler(["vidro": vidro != nil, "vibra": true, "atalhos": true, "luz": true, "cheio": true, "sinc": true, "recebe": true, "widget": true, "gif": true, "vel": true, "laco": true, "inclina": inclinacao.ha, "ecra": Bloqueio.disponivel || Bloqueio.forcar, "ios": UIDevice.current.systemVersion,
                                  "chaves": Bloqueio.chaves.count, "poupanca": ProcessInfo.processInfo.isLowPowerModeEnabled, "reduz": UIAccessibility.isReduceMotionEnabled,
                                  "feitos": k.feitos, "falhas": k.falhas, "fotos": k.fotos, "videos": k.videos, "erro": k.erro] as [String: Any], nil)
         case "inclina": inclinacao.ligar(sim("sim"))
@@ -215,6 +215,7 @@ final class Janela: UIViewController, WKScriptMessageHandlerWithReply, WKNavigat
         case "tocar": motor.tocar()
         case "pausar": motor.pausar()
         case "ir": motor.ir(num("t"))
+        case "laco": motor.repetir(num("a"), num("b"), sim("sim"))
         case "parar": motor.parar()
         case "estado": return replyHandler(motor.resumoCompleto(), nil)
         case "capa":

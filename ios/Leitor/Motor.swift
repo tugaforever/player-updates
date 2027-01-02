@@ -6,6 +6,9 @@ struct Item {
     let id: String, ficheiro: String, titulo: String, artista: String, album: String, capa: String, video: String
     let ganho: Float
     let junto: Bool
+    /// Velocidade desta música, e se o tom muda com ela (como uma fita).
+    let vel: Float
+    let tom: Bool
 
     init?(_ d: [String: Any]) {
         guard let id = d["id"] as? String, let f = d["f"] as? String else { return nil }
@@ -18,6 +21,8 @@ struct Item {
         video = d["vd"] as? String ?? ""
         ganho = max(0, min(1, (d["g"] as? NSNumber)?.floatValue ?? 1))
         junto = (d["j"] as? NSNumber)?.boolValue ?? false
+        vel = max(0.5, min(2, (d["v"] as? NSNumber)?.floatValue ?? 1))
+        tom = (d["vt"] as? NSNumber)?.boolValue ?? true
     }
 }
 
@@ -35,9 +40,12 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
     private var repetirUma = false
     private var pararNoFim = false
     private var dormir: Date?
-    private var atual: AVAudioPlayer?
-    private var aSeguir: (p: AVAudioPlayer, i: Int)?
-    private var aSair: [AVAudioPlayer] = []
+    private var atual: Som?
+    private var aSeguir: (p: Som, i: Int)?
+    private var aSair: [Som] = []
+    /// O pedaço que se repete, em segundos da música.
+    private var laco: (id: String, a: Double, b: Double)?
+    private var aVoltar = false
     private var relogio: Timer?
     private var batidas = 0
     private var capas: [String: UIImage] = [:]
@@ -78,7 +86,7 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
     func fila(_ novos: [Item], versao v: Int, i: Int, tocar: Bool, t: Double, manter: Bool) {
         versao = v
         if manter, atual != nil, itens.indices.contains(idx) {
-            let id = itens[idx].id
+            let id = itens[idx].id, antes = itens[idx]
             if novos.indices.contains(i), novos[i].id == id {
                 itens = novos
                 idx = i
@@ -90,6 +98,7 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
                 idx = 0
             }
             esquecerSeguinte()
+            afinar(antes)
             adiantar()
             atual?.setVolume(itens[idx].ganho, fadeDuration: 0.4)
             info()
@@ -98,6 +107,26 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
         }
         itens = novos
         abrir(i, tocar: tocar, t: t)
+    }
+
+    /// A velocidade mudou a meio. Se der, muda sem parar; senão troca de leitor no mesmo sítio.
+    private func afinar(_ antes: Item) {
+        let x = itens[idx]
+        guard antes.vel != x.vel || antes.tom != x.tom, let p = atual else { return }
+        if x.vel != 1, x.tom, let f = p as? Fita { return f.ritmo = x.vel }
+        if x.vel != 1, !x.tom, let q = p as? AVAudioPlayer, q.enableRate { return q.rate = x.vel }
+        guard let n = leitor(idx) else { return }
+        let toca = p.isPlaying
+        n.volume = p.volume
+        n.currentTime = p.currentTime
+        p.stop()
+        if toca { n.play() }
+        atual = n
+    }
+
+    func repetir(_ a: Double, _ b: Double, _ liga: Bool) {
+        laco = liga && b > a && itens.indices.contains(idx) ? (itens[idx].id, a, b) : nil
+        esquecerSeguinte()
     }
 
     // MARK: Siri e Atalhos
@@ -334,9 +363,20 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
         try? s.setActive(true)
     }
 
-    private func leitor(_ i: Int) -> AVAudioPlayer? {
-        guard let u = Pasta.url(itens[i].ficheiro), let p = try? AVAudioPlayer(contentsOf: u) else { return nil }
+    private func leitor(_ i: Int) -> Som? {
+        let x = itens[i]
+        guard let u = Pasta.url(x.ficheiro) else { return nil }
+        if x.vel != 1, x.tom {
+            guard let f = Fita(u, x.vel) else { return nil }
+            f.fim = { [weak self] in self?.acabou($0) }
+            return f
+        }
+        guard let p = try? AVAudioPlayer(contentsOf: u) else { return nil }
         p.delegate = self
+        if x.vel != 1 {
+            p.enableRate = true
+            p.rate = x.vel
+        }
         p.prepareToPlay()
         return p
     }
@@ -356,6 +396,7 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
             return
         }
         let ganho = itens[i].ganho
+        if laco?.id != itens[i].id { laco = nil }
         quer = tocar
         if tocar { sessao() }
         calarSaidas()
@@ -405,19 +446,37 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
         batidas += 1
         if batidas % 5 == 0 { estado() }
         if batidas % 25 == 0 { lembrar(false) }
-        let n = idx + 1, resta = p.duration - p.currentTime
+        let vel = Double(itens[idx].vel)
+        if let l = laco, l.id == itens[idx].id {
+            let falta = (l.b - p.currentTime) / vel
+            if falta < 0.32, falta > -0.5, !aVoltar {
+                aVoltar = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + max(0, falta)) { [weak self] in
+                    guard let self else { return }
+                    self.aVoltar = false
+                    guard let m = self.laco, m.id == l.id, let q = self.atual, q === p, q.isPlaying, q.currentTime > m.a else { return }
+                    q.currentTime = m.a
+                    self.info()
+                    self.estado()
+                }
+            }
+            return
+        }
+        let n = idx + 1, resta = (p.duration - p.currentTime) / vel
         guard !repetirUma, !pararNoFim, itens.indices.contains(n) else { return }
         if mistura > 0, !itens[n].junto, p.duration > mistura * 3 {
             if resta <= mistura, resta > 0.4 { abrir(n, tocar: true, t: 0, fundir: min(mistura, resta)) }
         } else if resta < 4, resta > 0.3, aSeguir == nil, let s = leitor(n) {
             // Marca a seguinte para o instante exato em que esta acaba: sem silêncio entre faixas.
             s.volume = itens[n].ganho
-            s.play(atTime: p.deviceCurrentTime + resta)
+            s.marcar(resta)
             aSeguir = (s, n)
         }
     }
 
-    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { acabou(player) }
+
+    private func acabou(_ player: Som) {
         guard player === atual else { return }
         if repetirUma {
             player.currentTime = 0
@@ -476,7 +535,7 @@ final class Motor: NSObject, AVAudioPlayerDelegate {
             MPMediaItemPropertyTitle: x.titulo, MPMediaItemPropertyArtist: x.artista, MPMediaItemPropertyAlbumTitle: x.album,
             MPMediaItemPropertyPlaybackDuration: p.duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: p.currentTime,
-            MPNowPlayingInfoPropertyPlaybackRate: p.isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyPlaybackRate: p.isPlaying ? Double(x.vel) : 0.0,
         ]
         if let i = imagem(x.capa) {
             d[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: i.size) { _ in i }
