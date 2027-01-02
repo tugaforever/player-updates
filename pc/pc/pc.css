@@ -3,5 +3,5 @@ html:root{--st:34px;--sb:0px}
 button,input,select,textarea,a,[role=button],.card,.row,dialog,.menu,video{-webkit-app-region:no-drag}
 @media(min-width:821px){html main{padding-top:50px}html .stk{top:42px}}
 html ::-webkit-scrollbar{width:10px;height:10px}html ::-webkit-scrollbar-thumb{background:color-mix(in srgb,currentColor 24%,transparent);border-radius:9px;border:2.5px solid transparent;background-clip:padding-box}html ::-webkit-scrollbar-track{background:none}
-@media(min-width:821px){html .fs{--st:0px}html .fs .fst{top:44px}}
+@media(min-width:821px){html .fs{--st:0px}html .fs :is(.fst,.cls){top:44px}}
 @media(min-width:821px) and (min-height:501px){html .fs:is([data-m=l],[data-m=c],[data-m=q]) .mc{max-width:min(100%,calc(100vh - 372px))}}

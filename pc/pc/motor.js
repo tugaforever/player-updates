@@ -100,7 +100,9 @@
     fila(d) { V = d.v; if (d.manter && A && I[ix]) { const id = I[ix].id, k = d.itens[d.i]?.id === id ? d.i : d.itens.findIndex(x => x.id === id); if (k >= 0) { I = d.itens; ix = k; } else { I = [I[ix], ...d.itens.slice(Math.max(0, d.i) + 1)]; ix = 0; } if (S && I[ix + 1]?.id !== S.id) esquece(); A._g = I[ix].g; poe(A); return est(); } I = d.itens; abrir(d.i, d.tocar, d.t); },
     opcoes(d) { op = d; }, volume(d) { vol = d.v; if (A) poe(A); sai.forEach(poe); },
     tocar() { quer = true; if (A) A.play().then(() => est(), () => est()); }, pausar() { quer = false; cala(); if (A) { A.pause(); clearInterval(A._t); A._f = 1; poe(A); } est(); },
-    ir(d) { if (!A) return; if (S && S.m) S.m = 0; A.currentTime = Math.max(0, Math.min(d.t, (A.duration || 1e9) - .3)); est(); }, parar() { nAb++; esquece(); cala(); larga(A); A = null; I = []; P.pede('tocando', { sim: false }); agora(false); },
+    ir(d) { if (!A) return; if (S && S.m) S.m = 0; A.currentTime = Math.max(0, Math.min(d.t, (A.duration || 1e9) - .3)); est(); }, // Para tocar certo com o iPhone: onde vai ao certo, e andar um nada mais depressa ou mais devagar.
+    pos: () => ({ t: A ? A.currentTime : 0 }), ritmo(d) { if (!A) return; A.preservesPitch = false; if (Math.abs(A.playbackRate - d.v) > .0004) A.playbackRate = d.v; },
+    parar() { nAb++; esquece(); cala(); larga(A); A = null; I = []; P.pede('tocando', { sim: false }); agora(false); },
     // Ao trocar de versão a página recomeça: a música continua onde estava.
     estado() { let g = null; try { g = JSON.parse(localStorage.getItem('pc-antes')); localStorage.removeItem('pc-antes'); } catch (e) {} if (g && g.I && Date.now() - g.q < 30000) { I = g.I; V = 0; abrir(g.ix, g.p, g.t); return { id: I[g.ix].id, ids: I.map(x => x.id), i: g.ix, t: g.t, d: g.d, p: g.p, v: 0 }; } return null; },
     async atualizar() { if (A && I[ix]) localStorage.setItem('pc-antes', JSON.stringify({ I, ix, t: A.currentTime, d: A.duration || 0, p: !A.paused, q: Date.now() })); return P.pede('atualizar', {}); },
